@@ -2396,3 +2396,8 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - Los adjuntos solo se muestran tras validar titularidad y compra activa; descarga mediante URL firmada de corta vigencia, sin rutas internas. Mostrar límites y tipos realmente admitidos.
 - Diseñar la sección como pantalla contextual de la aplicación, con navegación lateral persistente en escritorio y navegación accesible en móvil; evitar una página larga o una tarjeta de demostración.
 - Hito 352 no acredita avance visual: el porcentaje UI continúa en 89,6 y el global permanece 77,43% hasta completar dependencias y pruebas.
+
+
+### HITO 352 — addendum de validación
+- El workflow focalizado de contratos encontró un defecto de configuración de CI (no cargaba el shim `server-only`); se corrigió usando `NODE_PATH=tests/mocks`, conforme al script existente del proyecto. La segunda ejecución sigue pendiente; no atribuir el resultado fallido inicial a una regresión de UI.
+- No se añade CTA ni flujo visual simulado mientras no exista catálogo/esquema/Storage remoto y compra verificable. La UI de entrega privada sigue sin avance acreditado; categoría UI 89,6 y total 77,43%.
