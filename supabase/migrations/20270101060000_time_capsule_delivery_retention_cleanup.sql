@@ -36,7 +36,7 @@ begin
     join public.time_capsule_delivery_purchases p on p.id=a.purchase_id
     where p.status in ('expired','refunded')
        or (p.retention_expires_at is not null and p.retention_expires_at<=pg_catalog.now())
-    on conflict(storage_path) do nothing;
+    on conflict on constraint time_capsule_delivery_storage_cleanup_storage_path_key do nothing;
 
   -- Recipient destinations and delivery history are no longer needed after expiry/refund.
   delete from public.time_capsule_delivery_jobs j
