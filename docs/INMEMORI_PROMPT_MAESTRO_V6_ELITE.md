@@ -5174,3 +5174,15 @@ La base técnica del servicio de pago se versiona en `supabase/migrations/202701
 - tablas con RLS y acceso de backend restringido a service_role; bucket privado `time-capsule-private`.
 
 Esta migración y su contrato estático son solo la primera capa. No considerar el servicio implementado hasta completar y validar: checkout separado del plan principal y webhook de pago verificado; APIs de propietario y carga/descarga privada; cifrado/descifrado de destinatarios con gestión de claves; worker y política de retención; adaptadores oficiales por canal; UI de creación, vista previa, compra, programación y administración; consentimiento, avisos, recuperación, pruebas unitarias/integración y validación legal/privacidad. No habilitar un canal que no tenga integración oficial y credenciales verificadas. No desplegar ni aplicar la migración remota sin autorización explícita y revisión de impacto/costo.
+
+
+## HITO 348 — checkout independiente de cápsulas privadas de pago (2027-01-01)
+
+- El checkout adicional se mantiene separado de `orders` y del checkout de planes. Endpoint autenticado: `POST /api/time-capsules/delivery-checkout`; acepta únicamente `capsuleId` y una clave UUID de idempotencia, nunca precio ni retención aportados por el navegador.
+- La reserva usa la RPC `reserve_time_capsule_delivery_purchase`: valida titularidad de cápsula y memorial, exige catálogo habilitado, toma precio y días de retención desde catálogo y persiste snapshots. Repetir la misma clave/cápsula devuelve la misma compra; reutilizarla para otra cápsula falla.
+- La preferencia de Mercado Pago utiliza referencia externa igual al ID de compra, importe ARS del snapshot y clave idempotente estable. Se valida HTTPS y host de redirección de Mercado Pago. No se habilita un estado pagado por retorno del navegador.
+- El webhook compartido conserva verificación HMAC `x-signature`, request-id y antigüedad; consulta el pago directamente a Mercado Pago y valida referencia externa, moneda e importe antes de invocar `apply_verified_time_capsule_delivery_payment`.
+- La RPC solo cambia a `paid` cuando el proveedor devuelve `approved`; calcula vencimiento desde el snapshot de retención y es idempotente para el mismo payment ID. Los pagos pendientes/rechazados no activan la cápsula ni crean jobs de entrega.
+- Migración versionada `20270101040000_time_capsule_delivery_checkout.sql`; no aplicada en Supabase remoto. El catálogo no tiene precio sembrado: hasta que administración configure y habilite el registro, el endpoint falla cerrado y no ofrece compra.
+- No se implementan aún API de destinatarios cifrados, gestión/carga de adjuntos privados, adaptadores de canales, creación de jobs ni UI. No afirmar que la entrega esté operativa. La siguiente etapa debe definir el cifrado autenticado con secreto del servidor, límites y validación real de MIME/tamaño, rutas privadas y consentimiento.
+- No desplegar ni aplicar migraciones remotas sin validación y autorización específica; no asumir que los contratos estáticos prueban la ejecución de PostgreSQL o Mercado Pago.
