@@ -5314,3 +5314,14 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - La integración PostgreSQL usa un servicio descartable de CI. La fila del bucket es fixture; no equivale a subir, descargar o eliminar bytes en Supabase Storage remoto.
 - Supabase remoto continúa sin tablas de entrega privada ni bucket time-capsule-private; no aplicar migraciones remotas. Render InMemori sigue en main, Free, AutoDeploy OFF; no cambiar configuración ni desplegar.
 - No añadir UI, precios, CTA ni estados simulados. Sin capacidad de usuario final habilitada, no incrementar porcentaje: 77,43%.
+
+
+## HITO 358 — verificación explícita de aislamiento por rol (2027-01-01)
+
+- Mantener baseline 77,43%. Partir de CI #53202248666 y #53202248672 SUCCESS; leer los cuatro documentos maestros en main. Mejoras Futuras permanece en modo lectura.
+- Ampliar la integración PostgreSQL descartable para comprobar todos los privilegios de tabla (SELECT/INSERT/UPDATE/DELETE) de anon y authenticated en las seis tablas privadas, además de RLS y acceso service_role.
+- Añadir intentos reales bajo SET ROLE anon y SET ROLE authenticated para verificar que SELECT/INSERT/UPDATE privados fallen por insuficiencia de privilegios, no solo consultar has_table_privilege.
+- No afirmar que estas pruebas demuestran Storage binario remoto: el bucket de la integración es una fila fixture. No aplicar migraciones remotas ni cambiar Storage de Supabase.
+- Revisión P0/P1 de API: checkout autenticado y reserva owner-scoped; destinatarios y adjuntos exigen compra pagada/no vencida y filtran por owner_id; adjuntos validan content-length, bytes, MIME detectado, tamaño de catálogo, SHA-256 y ruta UUID no reutilizable; URLs firmadas 60 s. No se encontró defecto P0/P1 adicional demostrado en esta revisión.
+- DELETE de adjunto elimina primero bytes y luego metadatos; si la segunda operación falla, devuelve 503 y conserva metadatos para reconciliación/reintento. No se cambió este flujo sin una prueba de Storage binario remoto.
+- No se añadió UI ni CTA. Porcentaje no aumenta por ampliar cobertura de pruebas; mantener 77,43%.
