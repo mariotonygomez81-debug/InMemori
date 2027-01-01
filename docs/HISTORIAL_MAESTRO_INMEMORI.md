@@ -11542,3 +11542,17 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 
 - **CI final Hito 348:** para HEAD documental `ee6c8b040d4d6eab06bd292b77604337051db38c`, GitHub devolvió cero workflow runs para evento push y cero combined statuses. Estado: **sin ejecución reportada**, no SUCCESS. No se hizo dispatch/retry manual.
 - HEAD confirmado de `main`: `ee6c8b040d4d6eab06bd292b77604337051db38c`. No se modificó el documento Mejoras Futuras.
+
+
+### HITO 349 — APIs de destinatarios cifrados y adjuntos privados — 2027-01-01
+
+- Se leyeron los cuatro documentos maestros de `main`; Mejoras Futuras se consultó en solo lectura y no se modificó.
+- Se añadió `src/lib/time-capsule-private.ts`: AES-256-GCM con IV aleatorio, AAD versionada, tag de autenticación y HMAC derivado para huella de deduplicación. El secreto requerido es `INMEMORI_TIME_CAPSULE_ENCRYPTION_KEY` (base64, 32 bytes); no fue configurado ni persistido por esta etapa.
+- Se añadieron GET/POST/DELETE en `src/app/api/time-capsules/[purchaseId]/recipients/route.ts`. Se exige sesión, propiedad de compra, pago aprobado y retención no vencida; el alta exige consentimiento afirmativo y valida email/E.164/identificador de red. El destino solo se guarda cifrado; la API nunca lo devuelve en claro.
+- Los cuatro canales permanecen como borradores: no se verificó adaptador oficial ni credenciales, `channel_ready` permanece false y no se generan jobs. No se habilitó correo, WhatsApp, Instagram ni Facebook.
+- Se añadió GET/POST/DELETE en `src/app/api/time-capsules/[purchaseId]/attachments/route.ts`: Storage privado, URL firmada de 60 segundos, carga binaria acotada por catálogo y tope duro 100 MiB, detección de JPEG/PNG/WebP/MP4/WebM mediante magic bytes, coincidencia MIME y SHA-256. Si falla el registro SQL tras la carga, se intenta revertir el objeto.
+- Migración versionada `20270101050000_time_capsule_private_recipient_media.sql`: columna `channel_ready` default false, claim de jobs condicionado a canal listo y triggers para pago/retención vigentes, titular, límite y path de adjuntos, y canal oficial verificado para jobs. No aplicada remotamente.
+- Test contractual `tests/time-capsule-private-api.test.ts` agregado a `test:time-capsule-delivery` y `test:preview`.
+- Commits Hito 349: cifrado/sniffing `34213c1f3a9d47da5dbac80d8bc5a4795b2d2f08`; migración inicial `720340ac1e39d14e7c5c581bf291db25723bd60c`; API destinatarios `f5d095ceed9c32d9e46da76216d08981aced79d6`; API adjuntos `431ba155f9a21e67e155ecfed30f2bef237d24cf`; parser DELETE acotado `1e55d572d2b5c8ff6fd23c7507518c5efa9bdd7f`; test `74e53d5500db1e129b5748db4d722d26a64e81a5`; suite `6460a218c205b6a311dd19c45e008a2e7cd599cb`; suite preview `2cccb7036fdd2cc66945ca647d54ad1b89adfb6d`; triggers de base de datos `8398ceed5b7c1f56707cd09801f2b40a0df57338`; asserts de guardas `33c57e271d015bd2da085d40049d5c539107c5e5`.
+- No checkout local reproducible: no se ejecutaron tests, npm ci, typecheck, lint, build ni pruebas de integración. No se aplicó SQL ni se subieron archivos a Supabase, no se modificó Render ni se desplegó, y no se configuró el secreto de cifrado. CI pendiente de consulta final.
+- El alcance implementa almacenamiento cifrado/privado condicionado, no entrega operativa. Sin adaptadores oficiales, canal_ready permanece false; no hay trabajos activables. Por ausencia de ejecución y configuración de infraestructura, baseline ponderado permanece **77,42%**.
