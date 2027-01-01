@@ -11682,3 +11682,8 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Contratos focalizados #53200227766 FAILURE (la causa SQL anterior ya corregida); #53200381651 IN_PROGRESS.
 - Supabase remoto sin escrituras: migraciones 0300/0400/0500/0600 siguen pendientes; tablas y bucket privado siguen ausentes. Render InMemori sin cambios, main, Free, AutoDeploy OFF.
 - No se modifica UI ni se crea CTA/estado simulado. No hay capacidad funcional de usuario nueva: baseline global **77,43%** y UI 89,6.
+
+
+**Cierre de Hito 356:** #53200381651 **SUCCESS** en el commit `052d31ca2b67f08e9eb516bc237551d8614fe3a8`. PostgreSQL 16.16 aplicó en limpio las cuatro migraciones 0300/0400/0500/0600 y terminó con `private_capsule_postgres_integration_ok`. Pasaron aserciones de esquema, RLS/grants, bucket marcado privado, reserva idempotente, propiedad de cápsula/memorial, aplicación de pago aprobado, recipient y attachment guard, bloqueo de canal no verificado, límites de lote NULL, expiración y queue/complete cleanup. La primera corrida #53200227766 falló en la ambigüedad de `storage_path`; la corrección `ON CONFLICT ON CONSTRAINT time_capsule_delivery_storage_cleanup_storage_path_key` quedó validada por la segunda corrida.
+
+Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #53200207608 **SUCCESS** sobre `b5b668b9`. El workflow de integración no prueba la transferencia binaria real en Supabase Storage: valida bucket privado en el esquema de fixture y los contratos de metadata/retención. Supabase remoto sin escrituras y Render sin cambios/despliegue. Sin capacidad de usuario nueva acreditada; global **77,43%**.
