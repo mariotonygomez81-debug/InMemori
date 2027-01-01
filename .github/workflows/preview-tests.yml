@@ -133,8 +133,14 @@ jobs:
           NODE
       - name: TypeScript strict check
         run: npm run typecheck
-      - name: Paid time-capsule checkout, API contracts and cryptographic runtime tests
-        run: npm run test:time-capsule-delivery
+      - name: Paid time-capsule migration and retention contracts
+        run: npx tsx --test tests/time-capsule-delivery-migration.test.ts
+      - name: Paid time-capsule checkout and payment contracts
+        run: npx tsx --test tests/time-capsule-delivery-checkout.test.ts
+      - name: Private recipient and attachment API security contracts
+        run: npx tsx --test tests/time-capsule-private-api.test.ts
+      - name: Authenticated encryption and attachment binary runtime tests
+        run: NODE_OPTIONS=--conditions=react-server npx tsx --test tests/time-capsule-private-crypto.test.ts
       - name: Focused Support Center contract tests
         run: npm run test:support-center
       - name: Application, Wizard, commercial and biography AI tests
