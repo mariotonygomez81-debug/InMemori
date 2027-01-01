@@ -92,6 +92,15 @@ as $$
 declare v_purchase public.time_capsule_delivery_purchases%rowtype;
 declare v_recipient public.time_capsule_delivery_recipients%rowtype;
 begin
+  -- Refund/expiry must be able to cancel already-queued jobs after the purchase
+  -- becomes inactive. Only permit a terminal cancellation that preserves linkage.
+  if tg_op='UPDATE' and new.status='cancelled'
+     and old.status in ('pending','processing','failed')
+     and new.purchase_id=old.purchase_id
+     and new.recipient_id=old.recipient_id
+     and new.channel=old.channel then
+    return new;
+  end if;
   select * into v_purchase from public.time_capsule_delivery_purchases where id=new.purchase_id for share;
   select * into v_recipient from public.time_capsule_delivery_recipients where id=new.recipient_id for share;
   if not found or v_recipient.purchase_id<>new.purchase_id or v_recipient.channel<>new.channel
