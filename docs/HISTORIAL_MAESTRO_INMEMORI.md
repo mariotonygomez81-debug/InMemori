@@ -11564,3 +11564,16 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 
 
 - **Aclaración de consulta al HEAD documental final** `00bdf49be693c6642e875967abb56b8d0adb8e4c`: existe un run `53097660998` llamado **Render keepalive**, estado `pending`; no es una suite de validación funcional. Combined status no reporta checks. No se afirma CI funcional aprobada ni tests ejecutados.
+
+
+### HITO 350 — comprobación operativa de cápsulas privadas — 2027-01-01
+
+- HEAD de `main` consultado: `3f5a020acba1479691dcb983c80e8ce9c58ec198`.
+- Se releen los cuatro documentos maestros vigentes. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto y en solo lectura (SHA `0c40402ac0e39ef08a987f215ed394261f859c3c`).
+- GitHub Actions: run `53097692856` finalizó SUCCESS, pero su workflow es **Render keepalive**; no es CI de aplicación. El combined status no devuelve checks. No se hizo dispatch ni retry manual.
+- Supabase InMemori (`sxarcjyqrvxbpudgahat`): consulta read-only confirma que no existen las cuatro tablas `time_capsule_delivery_*` de compra/recipientes/adjuntos ni el bucket `time-capsule-private`; la migración `20270101050000` no está aplicada. La consulta de migraciones remotas muestra como última versión `20270101020835`.
+- Render workspace InMemori: servicio `srv-dcia3jec6qcc73b60s00` LIVE, rama `main`, plan Free, AutoDeploy OFF. No se modificó ni desplegó.
+- Se intentó obtener checkout reproducible de `main` para ejecutar pruebas localmente; el entorno no pudo resolver `github.com` (fallo DNS). Por ello no se ejecutaron `npm ci`, tests, typecheck, lint ni build. El código y los tests de Hito 349 permanecen versionados, no validados en runtime.
+- Se revisaron las rutas de destinatarios/adjuntos, helper de cifrado, migración y test contractual. No se habilitó ningún canal; los destinatarios siguen en borrador y no se crean jobs.
+- No se aplicaron migraciones ni se escribieron datos en Supabase; no se configuraron secretos; no hubo cambios ni despliegue en Render.
+- Sin funcionalidad adicional validada, el porcentaje ponderado permanece **77,42%**. Próxima prioridad: recuperar un entorno reproducible y ejecutar primero pruebas focalizadas de Hito 349; luego completar UI y ciclo de operación con infraestructura autorizada.
