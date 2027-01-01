@@ -2359,3 +2359,13 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - El cliente solo envía capsuleId y clave idempotente. Importe, retención, titularidad y memorial se resuelven en servidor; la confirmación visual posterior debe distinguir pendiente de pago y pago aprobado.
 - El retorno desde Mercado Pago nunca debe marcar la compra como pagada ni activar entregas. El estado de pago se presenta desde la consulta persistida y verificada por backend.
 - No se implementó todavía la pantalla visual ni los formularios de destinatarios/adjuntos. Mantener el diseño editorial InMemori, responsive y accesible; no mostrar destinos sensibles ni datos privados en URLs, notificaciones o vistas públicas.
+
+
+## HITO 349 — gestión privada de destinatarios y archivos (2027-01-01)
+
+- La gestión de destinatarios muestra nombre/canal/consentimiento y un estado explícito **Borrador — canal no habilitado** mientras no exista adaptador oficial probado. No mostrar el destino descifrado en listados, logs ni notificaciones.
+- El formulario exige consentimiento afirmativo y valida formato de destino por canal. El usuario debe entender que guardar un destinatario no significa que se haya programado ni enviado un mensaje.
+- La galería privada muestra tipo, tamaño, huella SHA-256 y acciones del titular; las descargas usan URL firmada de vigencia breve. Nunca mostrar rutas internas de Storage ni usar URLs públicas.
+- La carga informa límite vigente del catálogo y tope de 100 MiB del endpoint actual, formato admitido y progreso/errores. No prometer formatos o canales que backend no soporte.
+- El estado de compra y vencimiento de retención debe preceder a cualquier acción de adjuntos o destinatarios. Una compra pendiente, reembolsada o vencida bloquea la gestión.
+- No se debe presentar CTA de envío ni programación hasta que un canal oficial esté configurado, verificado y habilitado. La interfaz debe diferenciar borrador, canal habilitado, programado, enviado y entrega confirmada.
