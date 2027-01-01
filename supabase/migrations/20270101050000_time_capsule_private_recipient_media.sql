@@ -46,7 +46,7 @@ grant execute on function public.claim_due_time_capsule_delivery_jobs(integer) t
 
 create or replace function public.guard_time_capsule_private_recipient()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_purchase public.time_capsule_delivery_purchases%rowtype;
 begin
   select * into v_purchase from public.time_capsule_delivery_purchases
@@ -57,7 +57,7 @@ begin
   if new.channel_ready is distinct from false then raise exception 'TIME_CAPSULE_CHANNEL_NOT_VERIFIED'; end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists time_capsule_private_recipient_guard on public.time_capsule_delivery_recipients;
 create trigger time_capsule_private_recipient_guard
 before insert or update on public.time_capsule_delivery_recipients
@@ -65,7 +65,7 @@ for each row execute function public.guard_time_capsule_private_recipient();
 
 create or replace function public.guard_time_capsule_private_attachment()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_purchase public.time_capsule_delivery_purchases%rowtype;
 declare v_catalog public.time_capsule_delivery_catalog%rowtype;
 begin
@@ -80,7 +80,7 @@ begin
     then raise exception 'TIME_CAPSULE_ATTACHMENT_PATH_INVALID'; end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists time_capsule_private_attachment_guard on public.time_capsule_delivery_attachments;
 create trigger time_capsule_private_attachment_guard
 before insert or update on public.time_capsule_delivery_attachments
@@ -88,7 +88,7 @@ for each row execute function public.guard_time_capsule_private_attachment();
 
 create or replace function public.guard_time_capsule_delivery_job()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $$
 declare v_purchase public.time_capsule_delivery_purchases%rowtype;
 declare v_recipient public.time_capsule_delivery_recipients%rowtype;
 begin
@@ -101,7 +101,7 @@ begin
   if v_recipient.channel_ready is distinct from true then raise exception 'TIME_CAPSULE_CHANNEL_NOT_VERIFIED'; end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists time_capsule_delivery_job_guard on public.time_capsule_delivery_jobs;
 create trigger time_capsule_delivery_job_guard
 before insert or update on public.time_capsule_delivery_jobs
