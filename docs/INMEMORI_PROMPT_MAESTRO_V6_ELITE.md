@@ -5248,3 +5248,14 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - La primera ejecución #53194393509 queda registrada como fallo de configuración del test runner; la corrección de workflow se verificó en #53194453986.
 - Worker supervisor/retention #53194298274: SUCCESS. Esto valida los contratos automatizados, no acredita PostgreSQL/Storage remoto ni entrega operativa.
 - Baseline ponderado conservado: **77,43%**. No se contabiliza UI ni habilitación remota.
+
+
+## HITO 353 — cápsulas privadas: guardas locales y dependencias (2027-01-01)
+
+- Se releen en `main` los cuatro documentos maestros; Mejoras Futuras se mantiene en solo lectura.
+- Se corrige en la migración versionada `20270101050000_time_capsule_private_recipient_media.sql` el límite de lote de `claim_due_time_capsule_delivery_jobs`: ahora rechaza explícitamente `p_limit IS NULL`, valores menores que 1 y mayores que 100 antes de reclamar trabajos. Se añade aserción contractual en `tests/time-capsule-delivery-migration.test.ts`.
+- Commits de código: `1e7504a729c703d255a5528e22b2b76f3238afeb` (SQL) y `48238d429d842101247634304d9e852aa0d71b90` (test).
+- Supabase remoto se consulta en solo lectura. No existen las tablas `time_capsule_delivery_*` y el bucket `time-capsule-private` no existe. Los buckets privados existentes son de otros flujos y no se reutilizan para cápsulas privadas. Las migraciones 0500/0600 no están aplicadas. No se aplica DDL ni se escriben datos.
+- Las dependencias se mantienen declaradas/versionadas y bloqueadas por infraestructura: catálogo/compra, Storage privado, clave de cifrado y canales oficiales. El estado `channel_ready` permanece false por defecto y no se crean jobs de entrega para canales no verificados.
+- No se incorpora checkout ni administración de compra que aparente una operación real sin catálogo, compra confirmada y Storage privado. Se mantiene el baseline 77,43%; la corrección contractual no aumenta por sí sola una capacidad funcional de producto.
+- Render InMemori se consulta en el workspace InMemori; no se modifica configuración ni se despliega. CI focalizado debe confirmarse después de los commits.
