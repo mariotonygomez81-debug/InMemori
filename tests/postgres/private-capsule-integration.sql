@@ -149,8 +149,13 @@ end $$;
 do $
 declare pid uuid;
 begin
-  select id into pid from public.time_capsule_delivery_purchases
-    where owner_id='10000000-0000-4000-8000-000000000001';
+  insert into public.time_capsules(id,owner_id,memorial_id) values
+    ('30000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
+  pid:=(public.reserve_time_capsule_delivery_purchase(
+    '30000000-0000-4000-8000-000000000004',
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000004')->>'id')::uuid;
+  perform public.apply_verified_time_capsule_delivery_payment(pid,'987654323','approved',1000,'ARS',repeat('4',64));
   begin
     insert into public.time_capsule_delivery_attachments(purchase_id,owner_id,storage_path,mime_type,byte_size,sha256)
     values(pid,'10000000-0000-4000-8000-000000000001',
@@ -210,12 +215,14 @@ begin
     if sqlerrm='JOB_CREATED_FOR_UNVERIFIED_CHANNEL' then raise; end if;
     if sqlerrm<>'TIME_CAPSULE_CHANNEL_NOT_VERIFIED' then raise; end if;
   end;
-  -- Enable only inside the disposable fixture to test refund fencing.
-  update public.time_capsule_delivery_recipients set channel_ready=true where id=rid;
+  -- Seed an already-queued row with the trigger disabled only in this disposable fixture;
+  -- production trigger continues to reject unverified channels.
+  alter table public.time_capsule_delivery_jobs disable trigger time_capsule_delivery_job_guard;
   insert into public.time_capsule_delivery_jobs(
     purchase_id,recipient_id,channel,scheduled_at,timezone,idempotency_key
   ) values(pid,rid,'email',now()-interval '1 minute','UTC','refund-cancels-job')
   returning id into jid;
+  alter table public.time_capsule_delivery_jobs enable trigger time_capsule_delivery_job_guard;
   perform public.apply_verified_time_capsule_delivery_payment(pid,'987654322','refunded',1000,'ARS',repeat('3',64));
   if (select status from public.time_capsule_delivery_purchases where id=pid)<>'refunded' then
     raise exception 'REFUND_NOT_APPLIED';
