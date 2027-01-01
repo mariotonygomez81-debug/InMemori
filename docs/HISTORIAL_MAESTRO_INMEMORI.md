@@ -11634,3 +11634,13 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 
 
 **Addendum CI Hito 353:** #53196308430 SUCCESS valida el estado anterior al test nuevo, no la aserción del guard NULL. #53196312386 FAILURE (17/18) se debió a que la aserción quedó asociada a la migración 0300 en vez de 0500. Se corrigió la ubicación del test en el commit `c915834c2a808533556e3e84b7566f4c9ef6424c`; no se observó todavía una ejecución CI para ese SHA. No declarar CI verde del último cambio. Porcentaje 77,43% sin variación.
+
+### HITO 354 — verificación CI, contratos y estado remoto (2027-01-01)
+
+- CI #53196389847: SUCCESS. El paso de contratos privados terminó correctamente.
+- CI #53196389890: SUCCESS. npm ci, TypeScript strict, pruebas de pagos/retención/adjuntos/cifrado, pruebas adicionales de aplicación, ESLint y build Next.js terminaron correctamente.
+- Contratos verificados: checkout autenticado y owner-scoped, catálogo e idempotencia, webhook Mercado Pago firmado con consulta independiente al proveedor, pago aprobado/reembolso, titularidad, consentimiento, AES-256-GCM, límites/MIME/SHA-256, Storage privado con URL firmada breve y canales no habilitados por defecto. Son pruebas automatizadas de código/contrato; no una transacción real ni prueba de Storage remoto.
+- Guardas SQL 0500 y 0600 inspeccionadas: p_limit IS NULL y rangos inválidos son rechazados.
+- Supabase: no existen tablas time_capsule_delivery_* ni bucket time-capsule-private; los seis buckets observados pertenecen a otros flujos. Migraciones 0500/0600 sin aplicar. Solo lectura.
+- Dashboard existente conserva navegación contextual y datos reales autenticados de historias/órdenes; no se modifica. Compra/administración privada no se habilita hasta disponer de backend remoto y Storage privado.
+- Render InMemori sigue en main, AutoDeploy OFF, sin despliegue ni cambios. Porcentaje global 77,43%.
