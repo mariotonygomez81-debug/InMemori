@@ -11497,3 +11497,14 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Render principal: servicio InMemori LIVE en main, plan Free, AutoDeploy OFF; healthz del supervisor y llamadas de workers a RPC de Supabase devolvieron HTTP 200 en los logs recientes. Esto confirma disponibilidad/consultas, no procesamiento de trabajos reales ni E2E de producto.
 - CI consultada en main: los runs recientes corresponden a Render keepalive; el run 53081246187 está pending y los anteriores consultados están cancelled. No existe evidencia CI funcional nueva para este hito; no se despacharon ni reintentaron workflows manualmente.
 - No se encontró una exposición anónima ni un defecto P0 funcional reproducible en el alcance revisado. No se realizaron cambios de código, migraciones, escrituras de negocio ni despliegues. Hito 336 continúa cerrado como auditoría; el baseline ponderado permanece **77,42%**. La siguiente etapa debe priorizar una falla funcional reproducible y no una corrección especulativa de avisos informativos.
+
+
+
+### HITO 347 — fundación de datos para cápsulas de tiempo privadas de pago — 2027-01-01
+
+- Se verificó que el módulo existente `time_capsules` cubre mensajes de texto, apertura programada y publicación pública con consentimiento; su elegibilidad actual está ligada al plan Legado. No cubre adjuntos multimedia, múltiples destinatarios, entrega por canales externos ni compra independiente de conservación/entrega.
+- Se incorporó en `main` la migración versionada `supabase/migrations/20270101030000_paid_time_capsule_delivery.sql` (commit `29e9bffc48fd27e9d05212616a995e6dfa1126ea`). Define catálogo de precio/retención configurable, compras con snapshots e idempotencia, destinatarios con destino cifrado, adjuntos privados con SHA-256, trabajos programados con leases/reintentos y estados sent/delivered, cola inicial de limpieza y bucket privado `time-capsule-private`.
+- Se agregó `tests/time-capsule-delivery-migration.test.ts` y script `test:time-capsule-delivery` (commits `15448cd0786abc6951b132c7df11117e153f8596` y `3252b912d8ffef1319e7ff74b802af4e41bc9e84`). Son contratos estáticos; no se ejecutaron porque no hay checkout local reproducible.
+- No se implementaron todavía checkout/webhook de la compra adicional, APIs de adjuntos/destinatarios, cifrado de datos de contacto, worker de envío/retención, adaptadores de canales ni interfaz de compra/administración. No afirmar que el servicio ya entrega mensajes ni que está listo para producción.
+- No se aplicó la migración a Supabase, no se cambió Render ni se desplegó. No se modificó Mejoras Futuras. CI funcional aún no verificada para estos commits.
+- Por ser una fundación de esquema y contratos sin flujo funcional ejecutable, el porcentaje global se mantiene en **77,42%**. Siguiente prioridad: cerrar la cadena de pago verificado y la creación/gestión segura de destinatarios y adjuntos antes de activar cualquier worker o canal.
