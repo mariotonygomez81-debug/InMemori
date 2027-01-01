@@ -11440,3 +11440,18 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - **Hito 334 cerrado.** Multimedia/workers aumenta de 65,1 a 65,6 (+0,5). No se afirma prueba E2E de subida YouTube con un MP4 real porque no hay trabajos reales.
 - Matriz final: UI 89,6×15%=13,440; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,9×10%=7,090; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,6×10%=6,560; Infraestructura 70×10%=7,000. Total **77,40%** (baseline 77,35%).
 - Mejoras Futuras sin cambios.
+
+
+## HITO 335 — endurecimiento de RPC SECURITY DEFINER — 2027-01-01
+
+- Se leyeron los cuatro documentos rectores desde main. Baseline inicial: 77,40%.
+- La auditoría Supabase identificó siete RPC SECURITY DEFINER ejecutables por authenticated. Se inspeccionaron sus definiciones reales y se confirmó que las mutaciones de fotos/claim/reintento comprueban sesión y titularidad; las RPC administrativas de lectura filtran por auth.uid(). No se revocaron grants necesarios ni se cambió SECURITY DEFINER a INVOKER, porque eso alteraría el contrato de acceso.
+- Se versionó en main supabase/migrations/20270101020700_harden_owner_scoped_security_definer_search_paths.sql. La migración fija search_path='' para siete funciones y contiene una aserción que comprueba la configuración final.
+- Primer intento de aplicación: la aserción comparaba con cadena vacía, pero PostgreSQL devuelve el valor configurado como ""; la transacción falló y se revirtió sin dejar cambios. Se corrigió la comparación, se actualizó el archivo versionado y se volvió a aplicar. Resultado final: SUCCESS, migración registrada como 20270101020835 / harden_owner_scoped_security_definer_search_paths.
+- Verificación SQL posterior: las siete funciones muestran proconfig=['search_path=""']; anon_exec=false en todas y authenticated_exec=true se conserva según el contrato owner-scoped existente. No se alteraron cuerpos de función, datos ni grants.
+- Supabase Advisor continúa reportando siete avisos authenticated_security_definer_function_executable; se consideran superficies intencionales revisadas, no un hallazgo cerrado. La defensa añadida es contra shadowing por search_path, no elimina el aviso del lint.
+- Supabase también informa auth_leaked_password_protection. La guía oficial confirma que la comprobación contra contraseñas filtradas requiere Pro o superior; se deja bloqueada sin cambiar el plan.
+- Render: servicio InMemori LIVE, rama main, AutoDeploy OFF. Sin deploy ni cambios de configuración, al no ser necesarios para DDL.
+- CI: commit de código/migración 4b83516302fbe746acb879c952756f65cb6c8d22 consultado; no hay checks de producto asociados. El único workflow observado es keepalive pendiente y no se presenta como CI funcional.
+- Matriz: UI 89,6×15%=13,440; Historias 85,0×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 71,1×10%=7,110; Comercio/pagos 65,0×10%=6,500; B2B 70,0×10%=7,000; Multimedia/workers 65,6×10%=6,560; Infraestructura 70,0×10%=7,000. Total 77,420% = 77,42%.
+- Hito 335 cerrado con validación SQL productiva; CI de producto queda pendiente/no confirmado. Mejoras Futuras no fue modificada.
