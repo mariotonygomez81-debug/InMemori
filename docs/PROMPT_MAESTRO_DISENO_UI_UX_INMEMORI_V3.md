@@ -2301,3 +2301,10 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - Las RPC owner-scoped mantienen su contrato de sesión y titularidad. Los ajustes de search_path se realizan en PostgreSQL y no alteran la navegación, los estados de carga ni los flujos de fotografía, recuperación de borrador o reintento de video.
 - La protección de contraseñas filtradas permanece pendiente por requerir Supabase Pro o superior; no se debe representar como activa ni prometerse desde la UI.
 - Hito 335: porcentaje global ponderado 77,42%. No se atribuye mejora visual ni se modifica la dirección Editorial Craft + Modern Spatial Web.
+
+
+## HITO 336 — auditoría de acceso sin cambios visuales — 2027-01-01
+
+- Se revisaron los permisos de RPC y el aislamiento RLS en Supabase; no se identificó una exposición anónima que requiera un control visual nuevo. Las siete RPC autenticadas owner-scoped mantienen su contrato existente y las tablas internas sin políticas siguen cerradas por RLS.
+- No se modificó UI ni se añadieron indicadores que sugieran una nueva capacidad. La interfaz debe seguir sin revelar datos internos, grants, UUID, estados de worker ni detalles de infraestructura. No presentar los avisos informativos del advisor como fallos de acceso demostrados.
+- Hito 336 no cambia la categoría UI ni el porcentaje ponderado (77,42%). Se mantiene la dirección Editorial Craft + Modern Spatial Web y la jerarquía privacidad/seguridad/accesibilidad antes que ornamentación.
