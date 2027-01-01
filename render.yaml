@@ -61,6 +61,13 @@ services:
         value: "900"
       - key: CAPSULE_RELEASE_INTERVAL_SECONDS
         value: "60"
+      - key: TIME_CAPSULE_DELIVERY_CLEANUP_INTERVAL_SECONDS
+        value: "900"
+      # Fail-closed: leave unset until private Storage and retention cleanup are released.
+      - key: INMEMORI_TIME_CAPSULE_DELIVERY_STORAGE_READY
+        sync: false
+      - key: INMEMORI_TIME_CAPSULE_DELIVERY_CLEANUP_ENABLED
+        sync: false
       - key: WORKER_SUPERVISOR_INTERVAL
         value: "5"
       - key: LOG_LEVEL
