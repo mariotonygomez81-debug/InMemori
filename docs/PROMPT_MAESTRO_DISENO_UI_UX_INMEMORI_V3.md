@@ -2283,3 +2283,13 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - Evidencia de runtime: deploy Render LIVE; worker `account-deletion` iniciado con compuerta abierta; supervisor `/healthz` respondió 200 repetidamente; consulta a Supabase de solicitudes elegibles respondió HTTP 200 y no encontró filas. No se expone al usuario final información de solicitudes ni datos de identidad.
 - El estado de la capacidad puede considerarse operativo en el nivel de worker/supervisor; no se afirma una eliminación completada ni se elimina la distinción visual entre listo, procesando, desactivado, degradado y desconocido.
 - Hito 333 cerrado con progreso global ponderado **77,35%**. Mejoras Futuras permanece sin cambios.
+
+
+## HITO 334 — aprobación del titular antes de YouTube
+
+- La pantalla «Video homenaje» debe mostrar primero el MP4 privado y mantener la aprobación del titular como una decisión independiente y explícita. No confundir «render completado» con «autorizado para YouTube».
+- El destino autorizado se comunica claramente como YouTube no listado: cualquier persona con el enlace podrá verlo. No iniciar subida ni reintento mientras falte la aprobación persistida.
+- La autoridad es la base de datos: claim, renovación de lease, finalización y reintento administrativo verifican marca/actor de aprobación y que ese actor siga siendo titular del memorial. La API autentica la sesión y no acepta owner ID del cliente.
+- Hito 334 aplicó la migración de aprobación al Supabase productivo. Evidencia: columnas de aprobación presentes, RPC de aprobación existente y privilegios limitados a `service_role`; no se expone estado interno, actor UUID ni rutas de Storage a visitantes.
+- La cola real estaba vacía; no se generó un video ficticio ni se contactó YouTube para crear contenido. Render permanece LIVE y el código ya desplegado mantiene la defensa fail-closed local.
+- Hito 334 cerrado con porcentaje ponderado global **77,40%**. Mejoras Futuras continúa sin cambios.

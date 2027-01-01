@@ -11426,3 +11426,17 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - **Hito 333 CERRADO.** Se reconoce un avance operativo parcial en Auth/privacidad de 70,4 a 70,9 puntos de categoría (+0,5), sin afirmar una eliminación real completada.
 - Matriz ponderada final: UI 89,6×15%=13,440; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,9×10%=7,090; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,1×10%=6,510; Infraestructura 70×10%=7,000. Total **77,35%** (antes 77,30%).
 - Operaciones: solo se añadió la variable de activación a Render con merge y se desplegó el servicio principal. No se modificó esquema ni datos de Supabase, no se procesaron solicitudes y no se realizaron otras escrituras remotas.
+
+
+## HITO 334 — cierre final — 2027-01-01
+
+- Se leyeron los cuatro documentos maestros vigentes desde `main`; `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` se mantuvo en solo lectura y no fue modificado.
+- P0: cerrar la brecha entre el consentimiento explícito ya implementado en UI/API/worker y la base productiva. Antes del cambio, Supabase no tenía `youtube_owner_approved_at/by` ni la RPC `approve_youtube_upload`; la RPC de claim productiva permitía reclamar trabajos pagados sin validar aprobación del titular.
+- Supabase InMemori recibió la migración versionada `20261230170000_youtube_owner_upload_approval.sql` (SHA `4530b1f5e5199c7b3a9d8ac48173f39ce4ecdf4c`). Quedó registrada como `20270101015102 / youtube_owner_upload_approval`.
+- Evidencia posterior: columnas de aprobación presentes; definición real de `claim_next_youtube_upload` incluye `youtube_owner_approved_at/by IS NOT NULL` y coteja el actor con el titular actual; RPC `approve_youtube_upload` disponible. ACL verificada para approve/claim/renew/complete/admin retry: EXECUTE solo para `service_role`; anon y authenticated sin permiso. La tabla `render_jobs` está vacía, así que no se generaron trabajos de prueba ni se ejecutaron subidas.
+- El worker desplegado en Render ya contiene la defensa local fail-closed: si faltan actor/fecha de aprobación, escribe heartbeat `approval_required` y retorna antes de acceder a YouTube o Storage. Render permanece LIVE; no se necesitó desplegar porque el código ya estaba publicado y el faltante era exclusivamente la migración remota.
+- App checks `53063599701`: SUCCESS en TypeScript, pruebas focalizadas, suite de aplicación/Wizard/comercial/biografía IA, ESLint y build. Public visual `53065346770`: SUCCESS en build/start productivo, Playwright Chromium, navegación/contraste y artifact upload. La primera CI de Hito 274 `52799226516` había fallado en la suite de aplicación; la validación posterior citada terminó verde con las pruebas de aprobación incluidas.
+- No se subieron videos, no se alteró privacidad de videos existentes, no se modificaron datos de usuario ni se cambiaron variables Render. Sin recursos nuevos ni despliegue adicional.
+- **Hito 334 cerrado.** Multimedia/workers aumenta de 65,1 a 65,6 (+0,5). No se afirma prueba E2E de subida YouTube con un MP4 real porque no hay trabajos reales.
+- Matriz final: UI 89,6×15%=13,440; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,9×10%=7,090; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,6×10%=6,560; Infraestructura 70×10%=7,000. Total **77,40%** (baseline 77,35%).
+- Mejoras Futuras sin cambios.
