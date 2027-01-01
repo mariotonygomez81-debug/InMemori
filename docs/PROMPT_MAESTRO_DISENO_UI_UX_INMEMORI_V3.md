@@ -2401,3 +2401,8 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 ### HITO 352 — addendum de validación
 - El workflow focalizado de contratos encontró un defecto de configuración de CI (no cargaba el shim `server-only`); se corrigió usando `NODE_PATH=tests/mocks`, conforme al script existente del proyecto. La segunda ejecución sigue pendiente; no atribuir el resultado fallido inicial a una regresión de UI.
 - No se añade CTA ni flujo visual simulado mientras no exista catálogo/esquema/Storage remoto y compra verificable. La UI de entrega privada sigue sin avance acreditado; categoría UI 89,6 y total 77,43%.
+
+
+### HITO 352 — cierre de verificación
+- Contratos privados de cápsulas #53194453986: **SUCCESS**, incluidos pago/webhook, cifrado, consentimiento, titularidad, retención y contratos de adjuntos. La verificación no implica que el esquema/bucket remoto existan.
+- Sin avance visual acreditado: no se incorpora UI de compra o gestión hasta que catálogo, pago verificable y Storage privado estén disponibles. Mantener el 77,43% global y UI 89,6.
