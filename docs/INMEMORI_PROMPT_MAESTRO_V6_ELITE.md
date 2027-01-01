@@ -5198,3 +5198,13 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - Las APIs no activan entrega ni crean trabajos; la compra debe seguir pagada y con retención vigente. Los reembolsos/cargos revertidos siguen invalidando retención y cancelando jobs desde Hito 348.
 - No se aplicó migración remota. El bucket privado se crea solo al aplicar la migración anterior; por tanto el API de adjuntos no puede considerarse operativo hasta que el esquema y bucket estén aplicados de forma autorizada. No se desplegó ni se configuraron secretos.
 - Límites: carga síncrona en memoria con tope duro 100 MiB; no se valida transcodificación/virus/archivos polimórficos más allá de firmas de contenedor; no se completó rotación de clave ni integración oficial de canales. No presentar entrega como disponible. Las pruebas agregadas son contratos estáticos y no sustituyen tests de runtime/Storage/PostgreSQL.
+
+
+## HITO 350 — validación de capacidad operativa de cápsulas privadas (2027-01-01)
+
+- Se confirma en `main` el baseline de Hito 349 y se verifica el proyecto Supabase InMemori conectado en modo de solo lectura.
+- La base remota aún no contiene `time_capsule_delivery_catalog`, `time_capsule_delivery_purchases`, `time_capsule_delivery_recipients` ni `time_capsule_delivery_attachments`; tampoco existe el bucket `time-capsule-private` ni está registrada la migración `20270101050000`.
+- La API y la migración versionadas no se consideran operativas hasta que el esquema y Storage existan y se ejecuten pruebas reales. No aplicar migraciones ni configurar secretos sin autorización específica para esa operación.
+- Render InMemori permanece LIVE, rama `main`, plan Free y AutoDeploy OFF. No se modificó configuración ni se desplegó.
+- La siguiente etapa debe priorizar un checkout reproducible y validación automatizada de runtime/SQL/Storage; luego gestionar la clave de cifrado de forma segura y completar la interfaz de titular sin habilitar canales no verificados.
+- No habilitar entregas, crear jobs ni afirmar disponibilidad de canales por el mero hecho de que las rutas estén versionadas.
