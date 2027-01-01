@@ -2386,3 +2386,13 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - Al completar infraestructura, la experiencia debe ser una sección contextual dentro del memorial/cápsula, con pasos claros, estados vacíos, errores recuperables y controles accesibles en móvil y escritorio; no una página larga ni una tarjeta de demostración.
 - No habilitar selectores de canales no integrados. Los canales no verificados se mantienen draft-only y nunca deben parecer opciones de entrega activas.
 - Sin cambios visuales funcionales validados en este hito; categoría UI permanece en 89,6. El incremento ponderado global 77,43% proviene únicamente del worker de retención probado, no de UI.
+
+
+## HITO 352 — reglas de interfaz para cápsulas privadas (2027-01-01)
+- No introducir una pantalla de compra o administración que dependa de tablas/bucket inexistentes ni mostrar datos simulados, precio ficticio, estado pagado o CTA habilitado.
+- Mantener la gestión tradicional de cápsulas independiente de la entrega privada adquirida.
+- La futura sección contextual deberá desbloquearse con datos reales del catálogo y compra consultada al backend; reflejar estados pendiente/aprobado/reembolsado/vencido, retención, permisos del titular y adjuntos privados. La vuelta desde Mercado Pago no activa el pago.
+- Los destinatarios se presentan como borradores cifrados con consentimiento; nunca se muestra el destino descifrado en listados, notificaciones, URL o logs. Los canales sin adaptador oficial verificado permanecen deshabilitados y no deben parecer programables.
+- Los adjuntos solo se muestran tras validar titularidad y compra activa; descarga mediante URL firmada de corta vigencia, sin rutas internas. Mostrar límites y tipos realmente admitidos.
+- Diseñar la sección como pantalla contextual de la aplicación, con navegación lateral persistente en escritorio y navegación accesible en móvil; evitar una página larga o una tarjeta de demostración.
+- Hito 352 no acredita avance visual: el porcentaje UI continúa en 89,6 y el global permanece 77,43% hasta completar dependencias y pruebas.
