@@ -5000,3 +5000,10 @@ La cápsula de alto contraste se aplica tanto a las etiquetas de las fotografía
 - Artefacto visual `18366924967` descargado e inspeccionado: `home-390.png`, `home-625.png`, `home-1440.png`. Las cápsulas oscuras con texto marfil mejoran la lectura sin ocultar las fotografías; no se observó overflow ni desbalance de tarjetas.
 - Despliegue Render principal `dep-dcreep740ujc73c6rtl0` para el commit `ba83f6ed544950828bd649f6105b09bb57d67b75` finalizó `live` a las 23:40:53Z; build succeeded y evento `deploy_ended` confirmado. AutoDeploy permanece desactivado; no se alteró configuración del servicio.
 - Hito 329 cerrado. Porcentaje ponderado se conserva en **77,30%**: mejora de contraste y legibilidad, sin atribuir un aumento funcional de alcance de producto. Mejoras Futuras permanece intacto y en solo lectura.
+
+### HITO 330 — equilibrio responsive de las tarjetas Personas/Mascotas en tablet
+- En el hero de portada, las tarjetas fotográficas .inmemori-home-photo-person y .inmemori-home-photo-pet deben conservar una altura equivalente entre 640 y 1023 px, evitando diferencias perceptibles de protagonismo en tablets. La regla debe ser fluida y acotada al rango tablet, sin alterar los breakpoints móvil ni escritorio.
+- Prueba visual ampliada para ejecutar el recorrido público y generar capturas de portada en 390, 625, 768, 800, 1023 y 1440 px. Mantener todos los controles previos de navegación, contraste, interacción y overflow.
+- Hito 330 implementado en src/app/globals.css y tests/visual/public-navigation.mjs; commits f85ea8f3a0dff3d46fe7123e0f8504b84f64bc93 y 47c6c997249f00364df7341ea521e997d067772b.
+- CI app-checks run 53058535058 y visual run 53058535121: SUCCESS; TypeScript estricto, pruebas focalizadas y funcionales, ESLint, build Next.js y recorrido Playwright visual aprobados. Artefacto visual 18368228447 inspeccionado en capturas de 390, 625, 768, 800, 1023 y 1440 px. No se redujo ni eliminó cobertura.
+- Por ser un ajuste de equilibrio visual responsive y ampliación de evidencia, sin nueva capacidad funcional, no se incrementa el porcentaje ponderado: se conserva **77,30%**. Mejoras Futuras permanece en solo lectura.
