@@ -11710,3 +11710,10 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - Commit de pruebas cc482f34c6ad2b495f27daa929c83edf1108406c. El workflow focalizado tiene paths configurados para este archivo, pero al momento de cierre todavía no se observó una ejecución CI nueva asociada al commit. No se despachó ni reintentó workflow manualmente; validar el disparo automático en el siguiente ciclo.
 - Supabase remoto conserva las migraciones existentes hasta 20270101020835; no hay tablas privadas de entrega ni bucket time-capsule-private. No hubo escrituras ni migraciones remotas. Render InMemori sigue en main, Free, AutoDeploy OFF, sin cambios ni deploy.
 - Sin UI/CTA añadidos y sin capacidad de usuario final nueva. Baseline global ponderado permanece 77,43%.
+
+
+### HITO 358 — resultado CI automático de las pruebas por rol
+
+- La ejecución automática focalizada #53206742002 finalizó SUCCESS en el commit de pruebas cc482f34c6ad2b495f27daa929c83edf1108406c. Se ejecutaron migraciones 0300/0400/0500/0600 y el bloque PostgreSQL terminó satisfactoriamente con los intentos SET ROLE anon/authenticated incluidos.
+- App-checks #53206742045: typecheck, tests de migración/checkout/API/crypto, suite de aplicación y ESLint finalizaron SUCCESS; Next.js production build seguía IN_PROGRESS en la última consulta. No declarar App-checks como verde completo hasta que el workflow cierre.
+- Los workflows de Render keepalive no se consideran pruebas funcionales ni despliegues. No se ejecutaron migraciones remotas ni acciones manuales de CI.
