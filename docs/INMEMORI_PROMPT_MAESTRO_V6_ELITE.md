@@ -5074,3 +5074,17 @@ La compilación Next.js, TypeScript estricto, ESLint y suite funcional ya había
 - **Hito 334 CERRADO.** Se reconoce +0,5 puntos en Multimedia/workers (65,1 → 65,6) por activar en producción el consentimiento explícito y su barrera transaccional, sin afirmar una subida real E2E.
 - Matriz ponderada: UI 89,6×15%=13,440; Historias 85×20%=17,000; Administración 85,4×15%=12,810; Auth/privacidad 70,9×10%=7,090; Comercio/pagos 65×10%=6,500; B2B 70×10%=7,000; Multimedia/workers 65,6×10%=6,560; Infraestructura 70×10%=7,000. Total **77,400% = 77,40%**.
 - Mejoras Futuras permaneció en solo lectura y sin cambios.
+
+
+## HITO 335 — endurecimiento de search_path en RPC SECURITY DEFINER — 2027-01-01
+
+- La revisión de seguridad Supabase detectó siete funciones SECURITY DEFINER ejecutables por usuarios autenticados. La inspección de sus cuerpos confirmó que las operaciones de escritura verifican auth.uid() contra el titular y que las consultas administrativas solo devuelven el grant del usuario actual; por ello no se revocaron permisos necesarios ni se cambió el modelo de autorización.
+- Se verificó que las referencias a tablas y funciones de aplicación están calificadas por esquema. Se aplicó la migración 20270101020700_harden_owner_scoped_security_definer_search_paths.sql, que fija search_path='' en finalize_free_memorial_photo, finalize_preview_claim_transfer, get_current_admin_access, is_admin, release_free_memorial_photo, reserve_free_memorial_photo y retry_youtube_upload.
+- La migración incluye una aserción transaccional sobre las siete funciones. La primera ejecución de la aserción detectó que PostgreSQL representa el search_path vacío como ""; esa transacción se revirtió íntegramente. Se corrigió el predicado y la migración finalizó SUCCESS.
+- Verificación productiva posterior: las siete funciones muestran search_path=""; anon no tiene EXECUTE y authenticated conserva EXECUTE donde la API owner-scoped lo requiere. No se modificaron cuerpos, datos de usuarios, grants ni flujos de negocio.
+- Supabase Auth mantiene el aviso de protección de contraseñas filtradas desactivada. La documentación vigente de Supabase confirma que requiere Pro o superior; queda bloqueada sin cambiar el plan ni incurrir en costos.
+- Los siete avisos SECURITY DEFINER del advisor permanecen porque el lint detecta la exposición deliberada de RPC autenticadas; la revisión de cada cuerpo confirmó las comprobaciones de titularidad/sesión. El cambio reduce el riesgo de resolución de objetos mediante search_path, pero no se declara que esos avisos hayan desaparecido.
+- Render principal permanece LIVE, rama main, AutoDeploy OFF; no se desplegó porque el cambio es exclusivamente de PostgreSQL.
+- El commit de migración 4b83516302fbe746acb879c952756f65cb6c8d22 no tiene checks de producto asociados en el estado consultado; solo aparece un keepalive pendiente, que no cuenta como CI funcional. No se afirma una suite verde de Hito 335.
+- Se reconoce una mejora parcial de Auth/privacidad de 70,9 a 71,1 (+0,2 de categoría) por endurecimiento productivo verificable; el porcentaje global ponderado pasa de 77,40% a 77,42%.
+- Mejoras Futuras permanece en solo lectura y sin modificaciones.
