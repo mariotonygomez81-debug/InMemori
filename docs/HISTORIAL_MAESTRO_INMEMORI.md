@@ -11518,3 +11518,16 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - La suite nueva no se ejecutó localmente: no hay checkout local reproducible. No se afirma validación TypeScript, ESLint, build ni integración PostgreSQL.
 - Se confirma que los cambios fueron únicamente commits de código/docs en GitHub. No se aplicó SQL a Supabase, no se escribieron datos de negocio, no se modificó Render ni se desplegó. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permaneció intacto.
 - El servicio sigue siendo una fundación de datos y contrato estático; el flujo pago y entrega no está terminado. Baseline global **77,42%**, sin incremento por ausencia de funcionalidad operativa demostrada.
+
+
+### HITO 348 — checkout independiente y pago verificado de cápsulas — 2027-01-01
+
+- Se leyeron en `main` los cuatro documentos maestros vigentes. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` se mantuvo en solo lectura.
+- Revisión de contratos existentes: checkout general `src/app/api/checkout/route.ts`, webhook `src/app/api/webhooks/mercadopago/route.ts`, helper `src/lib/payments/mercadopago.ts`, elegibilidad y ruta de cápsulas existente. Se preservó el checkout de planes y se reutilizaron la verificación de firma, consulta directa del pago, validación de moneda/importe/referencia e idempotencia del proveedor.
+- Se añadió `POST /api/time-capsules/delivery-checkout`, autenticado y owner-scoped. La RPC reserva la compra de forma transaccional, consulta catálogo activo, fija precio y retención, enlaza capsule/memorial/titular e impide reutilizar una clave para otra cápsula.
+- Se incorporó helper de preferencia Mercado Pago dedicado y se extendió el webhook para reconocer referencias de compras de cápsulas. El estado pagado solo lo aplica una RPC de servicio tras verificación del pago y estado `approved`; el navegador no puede activar ni programar la entrega.
+- Nueva migración versionada `20270101040000_time_capsule_delivery_checkout.sql`, test contractual `tests/time-capsule-delivery-checkout.test.ts` y ampliación del script `test:time-capsule-delivery` y de `test:preview`.
+- Commits de esta etapa: helper `d133707ece1a0eb9d4dd2935a95ee48605139975`; RPC/migración `6c88aa0352d144c0fb477d2170959db556b48861`; endpoint `619f714459c3a13b0b06851fb206910b5669b660`; webhook `7f521062881574b3e92314b0a53c253b0f0bde21`; test `e19499f0cb921d849b3b385cb410fd768a065b93`; suite `f61c4892b3ec5fc3164ddbc2d40695df38e724c1`.
+- CI consultada para HEAD `f61c4892b3ec5fc3164ddbc2d40695df38e724c1`: no hay workflow runs ni combined status reportado. No se afirma CI SUCCESS. No hay checkout local reproducible; no se ejecutaron npm ci, tests, typecheck, lint, build ni pruebas PostgreSQL/Mercado Pago.
+- No se aplicó ninguna migración en Supabase, no se escribieron datos de negocio, no se modificó Render ni se desplegó. El catálogo permanece sin precio habilitado; checkout falla cerrado hasta configuración autorizada. Las APIs de destinatarios y adjuntos privados, cifrado y adaptadores de canales siguen pendientes.
+- No se demostró aún el recorrido de compra en un entorno ejecutable. El baseline ponderado permanece **77,42%**. Próxima prioridad: API segura de destinatarios y adjuntos privados con cifrado autenticado, consentimiento, límites, Storage privado y pruebas de autorización.
