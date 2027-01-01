@@ -23,6 +23,7 @@ from workers.public_storage_cleanup import cleanup_pending_public_storage
 from workers.paid_photo_cleanup import cleanup_paid_photo_storage
 from workers.private_memorial_audio import download_memorial_audio_track
 from workers.memorial_audio_cleanup import cleanup_private_memorial_audio
+from workers.time_capsule_delivery_cleanup import cleanup_expired_time_capsule_attachments
 from workers.runtime_config import positive_int
 from workers.visual_composition import automatic_visual_plan, scene_filter, STYLES
 
@@ -34,6 +35,7 @@ PREVIEW_CLEANUP_INTERVAL_SECONDS = positive_int("PREVIEW_CLEANUP_INTERVAL_SECOND
 PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS = positive_int("PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS", 900)
 PAID_PHOTO_CLEANUP_INTERVAL_SECONDS = positive_int("PAID_PHOTO_CLEANUP_INTERVAL_SECONDS", 900)
 PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS = positive_int("PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS", 900)
+TIME_CAPSULE_DELIVERY_CLEANUP_INTERVAL_SECONDS = positive_int("TIME_CAPSULE_DELIVERY_CLEANUP_INTERVAL_SECONDS", 900)
 COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS = positive_int("COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS", 900)
 CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECONDS", 60)
 MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
@@ -552,6 +554,35 @@ def private_memorial_audio_cleanup_scheduler() -> None:
         STOP_REQUESTED.wait(interval)
 
 
+def time_capsule_delivery_cleanup_scheduler() -> None:
+    """Remove expired private attachments only after Storage and cleanup are explicitly released."""
+    cleanup_db = None
+    interval = max(60, TIME_CAPSULE_DELIVERY_CLEANUP_INTERVAL_SECONDS)
+    while not STOP_REQUESTED.is_set():
+        storage_ready = os.getenv("INMEMORI_TIME_CAPSULE_DELIVERY_STORAGE_READY", "").strip().lower() == "true"
+        cleanup_enabled = os.getenv("INMEMORI_TIME_CAPSULE_DELIVERY_CLEANUP_ENABLED", "").strip().lower() == "true"
+        if not (storage_ready and cleanup_enabled):
+            cleanup_db = None
+            STOP_REQUESTED.wait(interval)
+            continue
+        try:
+            if cleanup_db is None:
+                cleanup_db = db_client()
+            metrics = cleanup_expired_time_capsule_attachments(cleanup_db, limit=100)
+            LOG.info(
+                "Private time-capsule cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
+                metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"],
+            )
+            if metrics["failed"]:
+                LOG.error("Private time-capsule cleanup alert: expired private objects remain queued for retry")
+            if metrics["oldest_pending_hours"] is not None and metrics["oldest_pending_hours"] >= 24:
+                LOG.error("Private time-capsule cleanup alert: oldest expired object exceeds 24h target")
+        except Exception as error:
+            cleanup_db = None
+            LOG.error("Private time-capsule cleanup cycle failed error_type=%s", type(error).__name__)
+        STOP_REQUESTED.wait(interval)
+
+
 def completed_render_upload_reconciliation_scheduler() -> None:
     """Reconcile prior MP4 intents independently; never delete Storage objects."""
     try:
@@ -601,6 +632,12 @@ def main() -> None:
         daemon=True,
     )
     private_audio_scheduler.start()
+    time_capsule_cleanup_scheduler = threading.Thread(
+        target=time_capsule_delivery_cleanup_scheduler,
+        name="private-time-capsule-cleanup",
+        daemon=True,
+    )
+    time_capsule_cleanup_scheduler.start()
     upload_reconciliation_scheduler = threading.Thread(
         target=completed_render_upload_reconciliation_scheduler,
         name="completed-render-upload-reconciliation", daemon=True,
@@ -641,6 +678,7 @@ def main() -> None:
     capsule_scheduler.join(timeout=5)
     paid_photo_scheduler.join(timeout=5)
     private_audio_scheduler.join(timeout=5)
+    time_capsule_cleanup_scheduler.join(timeout=5)
     upload_reconciliation_scheduler.join(timeout=5)
     write_heartbeat("render", state="stopped")
     LOG.info("Render worker stopped after current job")
