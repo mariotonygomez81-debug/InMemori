@@ -11644,3 +11644,21 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Supabase: no existen tablas time_capsule_delivery_* ni bucket time-capsule-private; los seis buckets observados pertenecen a otros flujos. Migraciones 0500/0600 sin aplicar. Solo lectura.
 - Dashboard existente conserva navegación contextual y datos reales autenticados de historias/órdenes; no se modifica. Compra/administración privada no se habilita hasta disponer de backend remoto y Storage privado.
 - Render InMemori sigue en main, AutoDeploy OFF, sin despliegue ni cambios. Porcentaje global 77,43%.
+
+
+### HITO 355 — revisión de contratos y entorno de integración privado — 2027-01-01
+
+**Alcance y evidencia:**
+- Relectura de los cuatro documentos maestros vigentes en `main`; Mejoras Futuras se mantiene intacto y en solo lectura.
+- Revisión de `src/app/api/time-capsules/delivery-checkout/route.ts`, `src/app/api/time-capsules/[purchaseId]/recipients/route.ts`, `src/app/api/time-capsules/[purchaseId]/attachments/route.ts`, `src/lib/time-capsule-private.ts`, pruebas de contratos/criptografía y migraciones 0300, 0400, 0500 y 0600.
+- Los contratos inspeccionados exigen usuario autenticado y titularidad, compra pagada/no vencida, consentimiento afirmativo, destino cifrado AES-256-GCM con fingerprint, carga limitada a política de catálogo y 100 MiB, MIME detectado, SHA-256, bucket privado, URL firmada breve y bloqueo de canales no verificados. La recuperación de un registro ambiguo consulta metadatos y encola cleanup antes de decidir si el objeto puede retirarse.
+- No se demuestra un defecto nuevo en las rutas ni en las guardas finales 0500/0600. Los tests `time-capsule-private-api` y `time-capsule-delivery-migration` contienen aserciones de fuente/contrato; `time-capsule-private-crypto` sí ejercita round-trip, tampering, key fail-closed, MIME y digest. No se confunden con una prueba de integración real de PostgreSQL y Storage.
+
+**Estado remoto (solo lectura):**
+- Supabase `sxarcjyqrvxbpudgahat`: `to_regclass` devuelve NULL para `time_capsule_delivery_catalog`, `time_capsule_delivery_purchases`, `time_capsule_delivery_recipients`, `time_capsule_delivery_attachments` y `time_capsule_delivery_jobs`. No está creado `time-capsule-private`; siguen seis buckets preexistentes, no reutilizados. Las migraciones 0300/0400/0500/0600 no aparecen en historial remoto. Sin DDL ni escrituras.
+- Render `srv-dcia3jec6qcc73b60s00`: rama `main`, plan Free, AutoDeploy OFF. Sin cambios ni despliegue.
+
+**Integración y CI:**
+- El workflow `.github/workflows/time-capsule-private-contract.yml` solo instala dependencias y ejecuta contratos Node/tsx; no arranca PostgreSQL ni Storage. No hay evidencia de checkout/runner local accesible para reproducir la cadena en este hito. Se registra la brecha sin afirmar integración ejecutada ni añadir un test de fachada.
+- #53196389847 y #53196389890 siguen SUCCESS sobre `c915834c`. El nuevo Render keepalive #53198421234 está PENDING sobre `d9148087`; no es CI de producto ni deploy. No se despachan workflows manualmente.
+- No se modifica código ni UI al no haberse demostrado un defecto ni existir backend remoto habilitado. No se añaden CTA ni estados simulados. Sin nueva capacidad funcional acreditada: **77,43%** conservado.
