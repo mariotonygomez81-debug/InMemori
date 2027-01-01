@@ -2413,3 +2413,9 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - No añadir botón de compra, precio, formulario de destinatarios ni panel de adjuntos como si estuvieran disponibles mientras no existan catálogo/compra verificada, esquema remoto y bucket privado.
 - La UI futura deberá separar claramente: catálogo y checkout, estado de pago confirmado, configuración privada de destinatarios, adjuntos y retención; cada estado debe derivar de APIs autenticadas y de la titularidad real. Los canales no integrados se mostrarán como no disponibles, nunca como seleccionables.
 - En este hito no se acredita avance visual: la dependencia de backend remoto sigue ausente. Baseline UI 89,6 y global 77,43%.
+
+
+### HITO 353 — estado de validación
+
+- La prueba del guard de lote nulo se reubicó para leer la migración 0500 correcta. El CI de esa aserción queda pendiente de una ejecución verde; no se acredita avance visual ni funcional de compra.
+- Mantener la UI privada sin CTA de compra/gestión hasta disponer de backend operativo y verificado.
