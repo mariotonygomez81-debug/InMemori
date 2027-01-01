@@ -2267,3 +2267,11 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - El flujo de test simula explícitamente API y presenta placeholders neutros para las tres fotografías; la evidencia confirma responsive y secuencia de UI, no validación de calidad de medios reales ni integración de backend productivo.
 - La primera ejecución falló por doble montaje de efectos al usar servidor de desarrollo; se corrigió el entorno de ejecución sin relajar las aserciones ni eliminar pruebas. El workflow conserva los checks de creación, tres cargas, un único intercambio de recuperación y una lectura privada.
 - Hito 332 cerrado con evidencia. No cambia el porcentaje global (77,30%), al tratarse de cobertura y estabilidad de validación, no de una nueva capacidad funcional.
+
+
+## HITO 333 — estado operativo y controles visibles del procesador de privacidad — 2027-01-01
+
+- La bandeja administrativa de Privacidad debe distinguir claramente el estado del procesador de eliminación: `ready`, `processing`, `disabled`, `degraded` y `unknown`; no presentar `unknown` como saludable ni confundir proceso vivo con capacidad operativa.
+- Mantener el estado acompañado por evidencia de heartbeat y disponibilidad del supervisor, con mensajes comprensibles y sin exponer secretos, IDs sensibles, datos personales, rutas de Storage ni errores internos.
+- La aprobación de una solicitud debe permanecer separada de su ejecución automática: solo solicitudes aprobadas por una cuenta con alcance administrativo global pueden entrar al worker. Retenciones, revisión manual y errores deben comunicarse de forma inequívoca; nunca usar una acción visual que borre o apruebe sin confirmación semántica y registro de auditoría.
+- En Hito 333 no se modificó la interfaz ni el endpoint administrativo: la tarea fue operativa y de activación controlada. El deploy `dep-dcrg1ju8bjmc739ko030` continúa `build_in_progress`; no declarar listo el estado visual/operativo hasta comprobar heartbeat real `idle`/`ready` después del deploy. Mejoras Futuras permanece en solo lectura.
