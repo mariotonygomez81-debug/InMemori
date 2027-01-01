@@ -2445,3 +2445,11 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 ### HITO 356 — cierre de integración de backend
 - La integración PostgreSQL descartable #53200381651 finalizó SUCCESS, validando migraciones, permisos, compra, titularidad, retención y cleanup. Esto no crea el esquema ni el bucket en Supabase remoto y no acredita Storage binario remoto.
 - Se mantiene UI de cápsulas privadas sin CTA, precio, estados de pago ni adjuntos hasta que las dependencias remotas se habiliten y se prueben. Categoría UI 89,6; global **77,43%**.
+
+
+## HITO 357 — límites de interfaz para cápsulas privadas (2027-01-01)
+
+- No se modificó la UI: Supabase remoto no tiene las seis tablas de entrega privada ni el bucket privado, y no existe prueba de carga/descarga de bytes en Storage remoto.
+- No incorporar CTA de compra/envío, precio, destinatarios, galería privada ni estados de pago/retención simulados. La interfaz permanece condicionada a catálogo, checkout verificado, titularidad y Storage real.
+- La integración PostgreSQL descartable amplía contratos internos de grants/RLS, ownership, MIME/tamaño/path, jobs, refund y cleanup; no acredita capacidad visual ni disponibilidad para clientes.
+- Mantener baseline UI 89,6 y global ponderado 77,43%.
