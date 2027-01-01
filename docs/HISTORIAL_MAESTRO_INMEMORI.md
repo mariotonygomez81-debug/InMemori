@@ -11577,3 +11577,19 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Se revisaron las rutas de destinatarios/adjuntos, helper de cifrado, migración y test contractual. No se habilitó ningún canal; los destinatarios siguen en borrador y no se crean jobs.
 - No se aplicaron migraciones ni se escribieron datos en Supabase; no se configuraron secretos; no hubo cambios ni despliegue en Render.
 - Sin funcionalidad adicional validada, el porcentaje ponderado permanece **77,42%**. Próxima prioridad: recuperar un entorno reproducible y ejecutar primero pruebas focalizadas de Hito 349; luego completar UI y ciclo de operación con infraestructura autorizada.
+
+### HITO 351 — validación ejecutable, retención y adjuntos privados — 2027-01-01
+
+- HEAD de main al cierre de cambios de código/contratos: 02e6e7e889057ffcec6b4a3783a864a49028cf7a.
+- Recuperación de entorno: GitHub Actions hosted runner Node 20, npm ci desde lockfile; se evita checkout local afectado por DNS.
+- Commits funcionales/documentales principales: migración 20270101060000_time_capsule_delivery_retention_cleanup.sql; worker workers/time_capsule_delivery_cleanup.py; integración gated en workers/queue_worker.py; reconciliación/cola de uploads huérfanos en API de adjuntos; tests de crypto y worker; matrices API alineadas a 71 rutas; workflows actualizados para npm ci y pruebas focalizadas.
+- Worker supervisor + cleanup tests #53189172584: SUCCESS. Docker runtime contract #53189546631: SUCCESS.
+- Application run #53190170650: checkout reproducible, TypeScript estricto, contratos de migración/checkout/API, cinco pruebas runtime criptográficas, Support Center, suite de aplicación y ESLint: SUCCESS; build de producción estaba en curso al registrar el hito.
+- NPM audit reportó 2 vulnerabilidades moderadas transitivas (@isaacs/nonrecursive-glob-match, minimatch); no se aplicaron fixes automáticos ni se modificó el lockfile por audit.
+- El test suite reveló inventario API histórico desactualizado (68 frente a 71 rutas); se alinearon las dos matrices y las aserciones de support-center, admin-console y notifications. Se corrigió también una aserción de checkout que confundía la respuesta de una compra ya pagada, verificada desde DB, con una activación de pago desde navegador.
+- La API de adjuntos ahora intenta reconciliar un insert cuyo resultado fue ambiguo y encola un tombstone privado cuando no existe metadato confirmado. La limpieza se ejecuta únicamente después de dos latches runtime explícitos.
+- Supabase InMemori (sxarcjyqrvxbpudgahat) verificado solo lectura: catálogo, compras, destinatarios, adjuntos y cola de cleanup no existen; bucket privado ausente; migraciones 0500 y 0600 no aplicadas. Sin escrituras/migraciones remotas.
+- Render InMemori (srv-dcia3jec6qcc73b60s00) verificado solo lectura: rama main, AutoDeploy OFF, sin deploy ni cambios en el servicio.
+- PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece intacto (SHA 0c40402ac0e39ef08a987f215ed394261f859c3c).
+- No se habilitan adaptadores de entrega ni canales. No se incorpora UI de compra/gestión privada todavía: la infraestructura remota y el secreto no existen, y no hay estado de compra verificable en producción.
+- Baseline de entrada 77,42%; avance parcial por worker de retención implementado y probado: Multimedia/workers 65,6→65,7; total ponderado recalculado 77,43%. Hito operativo sigue pendiente de migraciones, Storage, clave y UI.
