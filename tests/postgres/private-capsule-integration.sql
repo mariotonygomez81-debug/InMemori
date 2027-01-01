@@ -18,7 +18,13 @@ begin
       raise exception 'RLS_MISSING:%',t;
     end if;
     if has_table_privilege('anon','public.'||t,'select')
-       or has_table_privilege('authenticated','public.'||t,'select') then
+       or has_table_privilege('anon','public.'||t,'insert')
+       or has_table_privilege('anon','public.'||t,'update')
+       or has_table_privilege('anon','public.'||t,'delete')
+       or has_table_privilege('authenticated','public.'||t,'select')
+       or has_table_privilege('authenticated','public.'||t,'insert')
+       or has_table_privilege('authenticated','public.'||t,'update')
+       or has_table_privilege('authenticated','public.'||t,'delete') then
       raise exception 'PUBLIC_TABLE_ACCESS:%',t;
     end if;
     if not has_table_privilege('service_role','public.'||t,'select') then
@@ -33,6 +39,41 @@ begin
     raise exception 'CHECKOUT_FUNCTION_EXPOSED';
   end if;
 end $$;
+
+-- Exercise role-level denial, not only catalog privilege metadata.
+set role anon;
+do $rolecheck$
+begin
+  begin
+    perform 1 from public.time_capsule_delivery_purchases;
+    raise exception 'ANON_READ_PRIVATE_PURCHASES_ALLOWED';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.time_capsule_delivery_recipients(
+      purchase_id,owner_id,channel,destination_ciphertext,destination_fingerprint,consent_confirmed_at
+    ) values(gen_random_uuid(),gen_random_uuid(),'email',decode('01','hex'),repeat('a',64),now());
+    raise exception 'ANON_INSERT_PRIVATE_RECIPIENT_ALLOWED';
+  exception when insufficient_privilege then null;
+  end;
+end $rolecheck$;
+reset role;
+
+set role authenticated;
+do $rolecheck$
+begin
+  begin
+    perform 1 from public.time_capsule_delivery_attachments;
+    raise exception 'AUTHENTICATED_READ_PRIVATE_ATTACHMENTS_ALLOWED';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.time_capsule_delivery_purchases set status='paid';
+    raise exception 'AUTHENTICATED_UPDATE_PRIVATE_PURCHASE_ALLOWED';
+  exception when insufficient_privilege then null;
+  end;
+end $rolecheck$;
+reset role;
 
 insert into auth.users(id) values
  ('10000000-0000-4000-8000-000000000001'),
