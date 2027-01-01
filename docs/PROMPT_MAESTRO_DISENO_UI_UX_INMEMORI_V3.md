@@ -2293,3 +2293,11 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - Hito 334 aplicó la migración de aprobación al Supabase productivo. Evidencia: columnas de aprobación presentes, RPC de aprobación existente y privilegios limitados a `service_role`; no se expone estado interno, actor UUID ni rutas de Storage a visitantes.
 - La cola real estaba vacía; no se generó un video ficticio ni se contactó YouTube para crear contenido. Render permanece LIVE y el código ya desplegado mantiene la defensa fail-closed local.
 - Hito 334 cerrado con porcentaje ponderado global **77,40%**. Mejoras Futuras continúa sin cambios.
+
+
+## HITO 335 — continuidad de seguridad sin cambios de interfaz — 2027-01-01
+
+- El Hito 335 fue una intervención de seguridad de base de datos; no se modificó la interfaz ni se agregaron controles visuales que sugieran permisos distintos.
+- Las RPC owner-scoped mantienen su contrato de sesión y titularidad. Los ajustes de search_path se realizan en PostgreSQL y no alteran la navegación, los estados de carga ni los flujos de fotografía, recuperación de borrador o reintento de video.
+- La protección de contraseñas filtradas permanece pendiente por requerir Supabase Pro o superior; no se debe representar como activa ni prometerse desde la UI.
+- Hito 335: porcentaje global ponderado 77,42%. No se atribuye mejora visual ni se modifica la dirección Editorial Craft + Modern Spatial Web.
