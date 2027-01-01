@@ -2453,3 +2453,10 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - No incorporar CTA de compra/envío, precio, destinatarios, galería privada ni estados de pago/retención simulados. La interfaz permanece condicionada a catálogo, checkout verificado, titularidad y Storage real.
 - La integración PostgreSQL descartable amplía contratos internos de grants/RLS, ownership, MIME/tamaño/path, jobs, refund y cleanup; no acredita capacidad visual ni disponibilidad para clientes.
 - Mantener baseline UI 89,6 y global ponderado 77,43%.
+
+
+## HITO 358 — límite de evidencia y estado UI (2027-01-01)
+
+- No se modifica la UI de cápsulas privadas: el backend remoto de entrega sigue sin tablas ni bucket privado. No hay evidencia de Storage binario remoto ni de recorrido real de compra/adjuntos.
+- Las nuevas pruebas de permisos por rol y RLS son de PostgreSQL descartable. No deben traducirse a CTA, estados visuales o claims de disponibilidad.
+- La revisión de APIs no acredita una nueva capacidad de usuario final. Mantener UI 89,6 y global 77,43%.
