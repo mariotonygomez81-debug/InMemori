@@ -55,6 +55,7 @@ const retention = readFileSync("supabase/migrations/20270101060000_time_capsule_
 test("expired capsule retention revokes pending delivery and leases private object deletion", () => {
   assert.match(retention, /claim_expired_time_capsule_attachment_cleanup/);
   assert.match(retention, /retention_expires_at<=pg_catalog\.now\(\)/);
+  assert.match(retention, /if p_limit is null or p_limit < 1 or p_limit > 500 then raise exception 'TIME_CAPSULE_CLEANUP_BATCH_INVALID'/);
   assert.match(retention, /status='cancelled'/);
   assert.match(retention, /delete from public\.time_capsule_delivery_recipients/);
   assert.match(retention, /for update skip locked/);
