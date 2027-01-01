@@ -2335,3 +2335,18 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - Render principal: servicio InMemori LIVE en main, plan Free, AutoDeploy OFF; healthz del supervisor y llamadas de workers a RPC de Supabase devolvieron HTTP 200 en los logs recientes. Esto confirma disponibilidad/consultas, no procesamiento de trabajos reales ni E2E de producto.
 - CI consultada en main: los runs recientes corresponden a Render keepalive; el run 53081246187 está pending y los anteriores consultados están cancelled. No existe evidencia CI funcional nueva para este hito; no se despacharon ni reintentaron workflows manualmente.
 - No se encontró una exposición anónima ni un defecto P0 funcional reproducible en el alcance revisado. No se realizaron cambios de código, migraciones, escrituras de negocio ni despliegues. Hito 336 continúa cerrado como auditoría; el baseline ponderado permanece **77,42%**. La siguiente etapa debe priorizar una falla funcional reproducible y no una corrección especulativa de avisos informativos.
+
+
+
+### EXPERIENCIA DE USUARIO — CÁPSULAS DE TIEMPO PRIVADAS Y PROGRAMADAS
+
+Diseñar una experiencia diferenciada de la publicación pública de cápsulas existente. El flujo debe ser claro y emocionalmente cuidadoso, sin lenguaje alarmista ni requerir declaraciones médicas.
+
+- Inicio del flujo: explicar que es un servicio de valor agregado pago, mostrar precio vigente, moneda, días de conservación, límites de archivos, canales realmente disponibles y política al vencer antes de solicitar el pago.
+- Composición: editor de texto más carga de imágenes/videos, indicadores de tamaño/formato, progreso, vista previa y posibilidad de quitar adjuntos antes de confirmar.
+- Destinatarios: permitir agregar más de uno, elegir canal habilitado y validar el dato de contacto. Mostrar consentimiento y explicar que la entrega depende de la aceptación/confirmación del proveedor.
+- Programación: fecha, hora y zona horaria explícitas; resumen final con contenido, destinatarios, canales, programación, precio y vencimiento de conservación.
+- Seguimiento: lista de cápsulas con estados diferenciados (borrador, pendiente de pago, programada, en proceso, enviada, entregada confirmada, fallida, cancelada, vencida); permitir editar/reprogramar/cancelar antes del envío cuando corresponda.
+- Administración: precio, retención, límites, disponibilidad de canales y avisos deben ser configurables desde un panel autorizado; nunca exponer secretos ni destinos descifrados en el panel de auditoría.
+- Accesibilidad: controles con etiquetas, estados anunciados, navegación por teclado, contraste y diseño responsive. Evitar que el contenido sensible quede visible en notificaciones o vistas públicas.
+- No representar como conectado WhatsApp, Instagram, Facebook o correo hasta que cada adaptador oficial esté habilitado y probado. Distinguir “aceptado por proveedor” de “entregado”.
