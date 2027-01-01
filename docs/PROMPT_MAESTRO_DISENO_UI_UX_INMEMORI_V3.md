@@ -2308,3 +2308,14 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - Se revisaron los permisos de RPC y el aislamiento RLS en Supabase; no se identificó una exposición anónima que requiera un control visual nuevo. Las siete RPC autenticadas owner-scoped mantienen su contrato existente y las tablas internas sin políticas siguen cerradas por RLS.
 - No se modificó UI ni se añadieron indicadores que sugieran una nueva capacidad. La interfaz debe seguir sin revelar datos internos, grants, UUID, estados de worker ni detalles de infraestructura. No presentar los avisos informativos del advisor como fallos de acceso demostrados.
 - Hito 336 no cambia la categoría UI ni el porcentaje ponderado (77,42%). Se mantiene la dirección Editorial Craft + Modern Spatial Web y la jerarquía privacidad/seguridad/accesibilidad antes que ornamentación.
+
+
+### HITO 336 — comprobación SQL directa complementaria en Supabase — 2027-01-01
+
+- Revisión adicional de solo lectura contra el proyecto InMemori: 51 tablas del esquema public tienen RLS habilitado; 42 carecen de políticas explícitas y permanecen cerradas por defecto. No se añadieron políticas ni se abrió acceso directo.
+- Consulta de privilegios/configuración: cero funciones SECURITY DEFINER con EXECUTE para anon; siete funciones SECURITY DEFINER muestran search_path vacío (configuración PostgreSQL `search_path=""`). Esta evidencia complementa, no sustituye, la revisión de cuerpos y contratos owner-scoped documentada previamente.
+- Migraciones remotas confirmadas hasta `20270101020835 / harden_owner_scoped_security_definer_search_paths`; no se ejecutaron DDL, escrituras de negocio ni cambios de grants durante esta comprobación.
+- Supabase Issues/Advisor sigue mostrando 7 avisos sobre SECURITY DEFINER ejecutables por authenticated, 42 avisos informativos RLS sin políticas y la protección contra contraseñas filtradas desactivada. No se silencian los avisos ni se revocan permisos necesarios sin pruebas de sustitución. La protección de contraseñas permanece condicionada al plan.
+- CI consultada para HEAD documental `1cd62a8de8822971cf1c50024c171887c4cd3c63`: solo aparece Render keepalive run `53080557234` pending; no es CI funcional. Los commits funcionales/migración recientes consultados tampoco presentan suite de producto asociada en los runs revisados. No se reintentaron ni despacharon workflows.
+- Render InMemori permanece LIVE, rama main, plan Free, AutoDeploy OFF; no se desplegó ni se modificó configuración. La auditoría no detectó una exposición P0 nueva demostrada que justifique una migración o cambio funcional especulativo.
+- **Hito 336 permanece cerrado como auditoría de seguridad; no se atribuye una nueva capacidad funcional ni incremento de porcentaje.** Baseline ponderado permanece **77,42%**. La siguiente etapa debe localizar un defecto P0 funcional reproducible antes de modificar producto.
