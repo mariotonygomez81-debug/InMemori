@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 
 const checkout = readFileSync("src/app/api/time-capsules/delivery-checkout/route.ts", "utf8");
 const webhook = readFileSync("src/app/api/webhooks/mercadopago/route.ts", "utf8");
-const payments = readFileSync("src/lib/payments/mercadopago.ts", "utf8");
 const migration = readFileSync("supabase/migrations/20270101040000_time_capsule_delivery_checkout.sql", "utf8");
 
 test("paid delivery checkout is authenticated, owner-scoped, catalog-priced and idempotent", () => {
