@@ -5259,3 +5259,10 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - Las dependencias se mantienen declaradas/versionadas y bloqueadas por infraestructura: catálogo/compra, Storage privado, clave de cifrado y canales oficiales. El estado `channel_ready` permanece false por defecto y no se crean jobs de entrega para canales no verificados.
 - No se incorpora checkout ni administración de compra que aparente una operación real sin catálogo, compra confirmada y Storage privado. Se mantiene el baseline 77,43%; la corrección contractual no aumenta por sí sola una capacidad funcional de producto.
 - Render InMemori se consulta en el workspace InMemori; no se modifica configuración ni se despliega. CI focalizado debe confirmarse después de los commits.
+
+
+### HITO 353 — addendum de CI y ajuste de prueba
+
+- La ejecución #53196308430 sobre el commit SQL terminó SUCCESS, pero precedió a la nueva aserción de test; no se toma como validación del test añadido.
+- La ejecución #53196312386 terminó FAILURE: 17/18 subtests pasaron. La nueva aserción se había insertado en el bloque que lee la migración 0300, aunque el guard corregido vive en la migración 0500. Se movió a un test dedicado que lee el archivo correcto mediante commit `c915834c2a808533556e3e84b7566f4c9ef6424c`.
+- Al cierre no hay una ejecución CI observable para ese último commit; por tanto la corrección queda pendiente de CI verde. No se declara éxito ni se aumenta el porcentaje.
