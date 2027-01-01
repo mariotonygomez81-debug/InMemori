@@ -11531,3 +11531,10 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - CI consultada para HEAD `f61c4892b3ec5fc3164ddbc2d40695df38e724c1`: no hay workflow runs ni combined status reportado. No se afirma CI SUCCESS. No hay checkout local reproducible; no se ejecutaron npm ci, tests, typecheck, lint, build ni pruebas PostgreSQL/Mercado Pago.
 - No se aplicó ninguna migración en Supabase, no se escribieron datos de negocio, no se modificó Render ni se desplegó. El catálogo permanece sin precio habilitado; checkout falla cerrado hasta configuración autorizada. Las APIs de destinatarios y adjuntos privados, cifrado y adaptadores de canales siguen pendientes.
 - No se demostró aún el recorrido de compra en un entorno ejecutable. El baseline ponderado permanece **77,42%**. Próxima prioridad: API segura de destinatarios y adjuntos privados con cifrado autenticado, consentimiento, límites, Storage privado y pruebas de autorización.
+
+
+### HITO 348 — reconciliación de reembolsos y cierre de revisión — 2027-01-01
+
+- Endurecimiento adicional de la RPC de pago: si Mercado Pago notifica refund, chargeback o reembolso parcial para el mismo payment ID, la compra pasa a `refunded`, vence la retención inmediatamente y se cancelan jobs pendientes/en proceso/fallidos. La prueba contractual comprueba este camino.
+- La compra sigue sin generar trabajos de entrega en Hito 348; la cancelación preventiva protege la siguiente etapa cuando existan destinatarios y jobs.
+- Último commit de código/test antes del cierre documental: `efdd664f8e5d8f0c049fc5cfdef8770d129e36b3`. CI no se considera ejecutada hasta encontrar runs/checks; el estado consultado se registra a continuación.
