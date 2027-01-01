@@ -16,7 +16,7 @@
     "test:memorial-audio-api-handlers": "NODE_PATH=tests/mocks tsx --test tests/memorial-audio-api-handlers.test.ts",
     "test:support-center": "tsx --test tests/support-center.test.ts",
     "test:account-export": "tsx --test tests/account-data-export.test.ts",
-    "test:time-capsule-delivery": "tsx --test tests/time-capsule-delivery-migration.test.ts tests/time-capsule-delivery-checkout.test.ts tests/time-capsule-private-api.test.ts"
+    "test:time-capsule-delivery": "NODE_PATH=tests/mocks tsx --test tests/time-capsule-delivery-migration.test.ts tests/time-capsule-delivery-checkout.test.ts tests/time-capsule-private-api.test.ts tests/time-capsule-private-crypto.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
