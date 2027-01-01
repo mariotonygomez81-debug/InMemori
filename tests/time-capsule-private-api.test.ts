@@ -41,4 +41,7 @@ test("delivery jobs stay blocked until an official adapter is explicitly enabled
   assert.match(migration,/channel_ready boolean not null default false/);
   assert.match(migration,/r\.channel_ready=true/);
   assert.match(migration,/grant execute on function public\.claim_due_time_capsule_delivery_jobs/);
+  assert.match(migration,/TIME_CAPSULE_PURCHASE_NOT_ACTIVE/);
+  assert.match(migration,/TIME_CAPSULE_CHANNEL_NOT_VERIFIED/);
+  assert.match(migration,/TIME_CAPSULE_ATTACHMENT_LIMIT_EXCEEDED/);
 });
