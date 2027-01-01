@@ -2425,3 +2425,10 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - CI de contratos privados y app-checks #53196389847 y #53196389890 finalizó SUCCESS, incluyendo typecheck, ESLint y build de producción. Esto valida la aplicación actual, no una interfaz de compra privada inexistente.
 - El dashboard actual ya presenta navegación por secciones y consulta datos reales autenticados de memoriales y órdenes. Se mantiene sin alterar para evitar mezclar órdenes convencionales con compra privada de cápsulas.
 - No se muestra CTA, precio, formulario ni panel de adjuntos para cápsulas privadas: faltan tablas de compra/adjuntos/destinatarios y bucket privado en Supabase remoto. Mantener categoría UI 89,6 y global 77,43%.
+
+
+### HITO 355 — interfaz de cápsulas privadas: bloqueo confirmado por evidencia
+
+- Se revisan de nuevo las APIs de compra, destinatarios y adjuntos junto con el estado real de Supabase. No existen las tablas de catálogo/compra/destinatarios/adjuntos/jobs ni el bucket `time-capsule-private`; por tanto, no se habilitan CTA, precio, estados de pago, formulario de destinatarios ni galería de adjuntos.
+- La navegación/dashboard existente no se altera ni se mezcla con órdenes convencionales. La futura pantalla contextual solo podrá activarse cuando catálogo, compra verificada, titularidad, retención y Storage privado estén disponibles y probados mediante integración.
+- No hay avance visual/funcional acreditado en Hito 355. Categoría UI permanece 89,6; global ponderado **77,43%**.
