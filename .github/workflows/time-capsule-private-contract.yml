@@ -48,4 +48,4 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Validate private delivery, payment, retention and cryptography contracts
-        run: npx tsx --test tests/time-capsule-delivery-migration.test.ts tests/time-capsule-delivery-checkout.test.ts tests/time-capsule-private-api.test.ts tests/time-capsule-private-crypto.test.ts
+        run: NODE_PATH=tests/mocks npx tsx --test tests/time-capsule-delivery-migration.test.ts tests/time-capsule-delivery-checkout.test.ts tests/time-capsule-private-api.test.ts tests/time-capsule-private-crypto.test.ts
