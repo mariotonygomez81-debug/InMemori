@@ -12,6 +12,29 @@ export const revalidate = 0;
 const HARD_UPLOAD_LIMIT=100*1024*1024;
 const uuid=z.string().uuid();
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store, max-age=0","Vary":"Cookie"}});
+
+type AttachmentMetadata = { id: string; mime_type: string; byte_size: number; sha256: string; created_at: string };
+type FailedRegistrationRecovery = { existing: AttachmentMetadata | null; queued: boolean; safeToRemove: boolean };
+async function reconcileFailedAttachmentRegistration(
+  admin: ReturnType<typeof createAdminClient>, ownerId: string, purchaseId: string, path: string
+): Promise<FailedRegistrationRecovery> {
+  try {
+    const { data: existing, error: lookupError } = await admin.from("time_capsule_delivery_attachments")
+      .select("id,mime_type,byte_size,sha256,created_at")
+      .eq("storage_path", path).eq("purchase_id", purchaseId).eq("owner_id", ownerId).maybeSingle();
+    if (lookupError) return { existing: null, queued: false, safeToRemove: false };
+    if (existing) return { existing: existing as AttachmentMetadata, queued: false, safeToRemove: false };
+    const { error: queueError } = await admin.from("time_capsule_delivery_storage_cleanup")
+      .insert({ purchase_id: purchaseId, storage_path: path, status: "pending" });
+    if (!queueError) return { existing: null, queued: true, safeToRemove: false };
+    const { data: queued, error: queueLookupError } = await admin.from("time_capsule_delivery_storage_cleanup")
+      .select("id").eq("storage_path", path).maybeSingle();
+    if (queueLookupError) return { existing: null, queued: false, safeToRemove: false };
+    return { existing: null, queued: !!queued, safeToRemove: !queued };
+  } catch {
+    return { existing: null, queued: false, safeToRemove: false };
+  }
+}
 async function context(purchaseId:string) {
   const session=await createClient();
   const {data:{user},error}=await session.auth.getUser();
@@ -50,8 +73,12 @@ export async function GET(_request:Request,{params}:{params:Promise<{purchaseId:
 export async function POST(request:Request,{params}:{params:Promise<{purchaseId:string}>}) {
   const {purchaseId}=await params;
   if(!uuid.safeParse(purchaseId).success) return json({error:"Compra inválida."},400);
+  let uploadedPath: string | null = null;
+  let cleanupAdmin: ReturnType<typeof createAdminClient> | null = null;
+  let cleanupOwnerId: string | null = null;
   try {
     const ctx=await context(purchaseId); if("response" in ctx) return ctx.response;
+    cleanupAdmin=ctx.admin; cleanupOwnerId=ctx.user.id;
     const declared=Number(request.headers.get("content-length")??0);
     const max=Math.min(Number(ctx.catalog.max_attachment_bytes),HARD_UPLOAD_LIMIT);
     if(!Number.isSafeInteger(declared)||declared<1||declared>max) return json({error:"El archivo supera el límite permitido o no declara un tamaño válido."},413);
@@ -65,16 +92,33 @@ export async function POST(request:Request,{params}:{params:Promise<{purchaseId:
     const digest=timeCapsuleAttachmentDigest(result.bytes);
     const {error:uploadError}=await ctx.admin.storage.from("time-capsule-private").upload(path,result.bytes,{contentType:detected,upsert:false,cacheControl:"60"});
     if(uploadError) return json({error:"No se pudo almacenar el adjunto privado."},503);
+    uploadedPath=path;
     const {data,error}=await ctx.admin.from("time_capsule_delivery_attachments").insert({
       id,purchase_id:purchaseId,owner_id:ctx.user.id,storage_path:path,mime_type:detected,
       byte_size:result.bytes.byteLength,sha256:digest
     }).select("id,mime_type,byte_size,sha256,created_at").single();
     if(error||!data) {
-      await ctx.admin.storage.from("time-capsule-private").remove([path]);
-      return json({error:"No se pudo registrar el adjunto; se revirtió el archivo privado."},503);
+      const recovery=await reconcileFailedAttachmentRegistration(ctx.admin,ctx.user.id,purchaseId,path);
+      if(recovery.existing) { uploadedPath=null; return json({attachment:recovery.existing},201); }
+      if(recovery.queued) { uploadedPath=null; return json({error:"No se pudo registrar el adjunto; se programó su limpieza privada."},503); }
+      if(recovery.safeToRemove) {
+        try { await ctx.admin.storage.from("time-capsule-private").remove([path]); uploadedPath=null; } catch { /* Keep the failure private; a future orphan reconciliation can retry. */ }
+      }
+      return json({error:"No se pudo registrar el adjunto privado."},503);
     }
+    uploadedPath=null;
     return json({attachment:data},201);
-  } catch { return json({error:"No se pudo cargar el adjunto privado."},503); }
+  } catch {
+    if(uploadedPath && cleanupAdmin && cleanupOwnerId) {
+      const recovery=await reconcileFailedAttachmentRegistration(cleanupAdmin,cleanupOwnerId,purchaseId,uploadedPath);
+      if(recovery.existing) return json({attachment:recovery.existing},201);
+      if(recovery.queued) return json({error:"No se pudo completar el registro; se programó la limpieza privada."},503);
+      if(recovery.safeToRemove) {
+        try { await cleanupAdmin.storage.from("time-capsule-private").remove([uploadedPath]); } catch { /* Keep the failure private. */ }
+      }
+    }
+    return json({error:"No se pudo cargar el adjunto privado."},503);
+  }
 }
 export async function DELETE(request:Request,{params}:{params:Promise<{purchaseId:string}>}) {
   const {purchaseId}=await params;
