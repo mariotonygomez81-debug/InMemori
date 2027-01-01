@@ -11614,3 +11614,6 @@ PR #4 fusionada en `da6df9f84032447898a2e0971e516992bd9c8a80`.
 - Porcentaje ponderado: **77,43% conservado**. No se acredita incremento hasta tener CI verde y evidencia funcional nueva.
 
 **Pendiente para el siguiente tramo:** CI de aplicación y pruebas focalizadas; validación PostgreSQL/Storage en entorno reproducible; después, UI contextual de compra/administración con estados reales, sin habilitar canales no verificados.
+
+
+**Addendum CI Hito 352:** se incorpora workflow focalizado `.github/workflows/time-capsule-private-contract.yml`. La primera ejecución #53194393509 obtuvo 13 subtests PASS y falló al cargar `src/lib/time-capsule-private.ts` en el test crypto porque el runner no resolvió el módulo de prueba `server-only`; el repositorio ya dispone de `tests/mocks/server-only` y el script oficial `test:time-capsule-delivery` utiliza `NODE_PATH=tests/mocks`. Se alinea el workflow con ese contrato mediante commit `637b342c2417466ebcc61172322e9c9e5c450dc4`. Nueva ejecución #53194453986 está en curso; no se declara éxito hasta ver su conclusión. El workflow Worker supervisor unit tests #53194298274 finalizó SUCCESS e incluye las pruebas del worker de retención. Porcentaje 77,43% sin cambio.
