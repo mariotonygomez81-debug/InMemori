@@ -2252,3 +2252,10 @@ Las etiquetas de categoría de Personas/Mascotas se verificaron en el hero y en 
 - La prueba Playwright debe cubrir 390, 625, 768, 800, 1023 y 1440 px; conservar validaciones de navegación, contraste, interacción y overflow. Inspeccionar capturas reales de los seis anchos antes de cerrar.
 - Commits f85ea8f3a0dff3d46fe7123e0f8504b84f64bc93 y 47c6c997249f00364df7341ea521e997d067772b. CI funcional y visual SUCCESS; artefacto 18368228447 inspeccionado.
 - El ajuste conserva la identidad editorial, la equivalencia visual de Personas y Mascotas y los breakpoints existentes. No atribuir incremento de porcentaje por un refinamiento visual aislado; mantener 77,30%.
+
+
+## Hito 332 — validación responsive del recorrido gratuito privado — 2026-12-31
+- La prueba visual del flujo de vista previa gratuita debe ejecutar un recorrido real de interfaz con respuestas de API simuladas explícitamente como test, sin presentarlo como integración productiva: crear borrador, subir tres fotos, intercambiar el token portátil de recuperación y renderizar el borrador privado.
+- Viewports obligatorios: 390, 625, 768, 800, 1023 y 1440 px. Comprobar que no exista overflow horizontal y generar capturas de la vista previa en cada ancho.
+- El workflow `.github/workflows/public-visual.yml` debe invocar `tests/visual/preview-recovery.mjs` junto con los recorridos de navegación pública y administración. La suite existente se conserva; esta prueba añade cobertura, no la reemplaza.
+- No declarar el flujo como validado hasta que CI visual esté SUCCESS y las seis capturas sean inspeccionadas. Contrastar siempre los resultados con el comportamiento real de privacidad y recuperación.
