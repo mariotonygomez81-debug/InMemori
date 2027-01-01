@@ -2432,3 +2432,11 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - Se revisan de nuevo las APIs de compra, destinatarios y adjuntos junto con el estado real de Supabase. No existen las tablas de catálogo/compra/destinatarios/adjuntos/jobs ni el bucket `time-capsule-private`; por tanto, no se habilitan CTA, precio, estados de pago, formulario de destinatarios ni galería de adjuntos.
 - La navegación/dashboard existente no se altera ni se mezcla con órdenes convencionales. La futura pantalla contextual solo podrá activarse cuando catálogo, compra verificada, titularidad, retención y Storage privado estén disponibles y probados mediante integración.
 - No hay avance visual/funcional acreditado en Hito 355. Categoría UI permanece 89,6; global ponderado **77,43%**.
+
+
+### HITO 356 — UI privada sigue condicionada a integración y backend real
+
+- Se prepara una integración PostgreSQL descartable para probar migraciones, permisos, compra, destinatarios, adjuntos y retención. Esta infraestructura de pruebas no habilita la funcionalidad remota.
+- Se corrigen defectos SQL demostrados en migraciones 0500 (delimitadores de funciones trigger) y 0600 (ambigüedad de `storage_path` en conflicto de cleanup). La ejecución de la corrección 0600 sigue pendiente al cierre; no mostrar la integración como verde.
+- Supabase remoto sigue sin tablas privadas ni bucket `time-capsule-private`; no incorporar pantalla de compra, precio, CTA, estados de pago, gestión de destinatarios ni galería privada. Mantener el dashboard y la gestión tradicional separados.
+- Sin avance visual/funcional acreditado. UI 89,6; global **77,43%**.
