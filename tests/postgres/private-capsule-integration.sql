@@ -1,0 +1,148 @@
+\set ON_ERROR_STOP on
+-- Apply migrations in chronological order to a clean disposable database.
+\i supabase/migrations/20270101030000_paid_time_capsule_delivery.sql
+\i supabase/migrations/20270101040000_time_capsule_delivery_checkout.sql
+\i supabase/migrations/20270101050000_time_capsule_private_recipient_media.sql
+\i supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql
+
+do $$
+declare t text;
+begin
+  foreach t in array array[
+    'time_capsule_delivery_catalog','time_capsule_delivery_purchases',
+    'time_capsule_delivery_recipients','time_capsule_delivery_attachments',
+    'time_capsule_delivery_jobs','time_capsule_delivery_storage_cleanup'
+  ] loop
+    if not exists(select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relname=t and c.relrowsecurity) then
+      raise exception 'RLS_MISSING:%',t;
+    end if;
+    if has_table_privilege('anon','public.'||t,'select')
+       or has_table_privilege('authenticated','public.'||t,'select') then
+      raise exception 'PUBLIC_TABLE_ACCESS:%',t;
+    end if;
+    if not has_table_privilege('service_role','public.'||t,'select') then
+      raise exception 'SERVICE_ROLE_TABLE_GRANT_MISSING:%',t;
+    end if;
+  end loop;
+  if not exists(select 1 from storage.buckets where id='time-capsule-private' and public=false) then
+    raise exception 'PRIVATE_BUCKET_MISSING_OR_PUBLIC';
+  end if;
+  if has_function_privilege('anon','public.reserve_time_capsule_delivery_purchase(uuid,uuid,uuid)','execute')
+     or has_function_privilege('authenticated','public.reserve_time_capsule_delivery_purchase(uuid,uuid,uuid)','execute') then
+    raise exception 'CHECKOUT_FUNCTION_EXPOSED';
+  end if;
+end $$;
+
+insert into auth.users(id) values
+ ('10000000-0000-4000-8000-000000000001'),
+ ('10000000-0000-4000-8000-000000000002');
+insert into public.memorials(id,user_id) values
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+insert into public.time_capsules(id,owner_id,memorial_id) values
+ ('30000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001');
+
+select set_config('request.jwt.claim.role','service_role',false);
+insert into public.time_capsule_delivery_catalog(id,enabled,price_ars,retention_days,max_attachment_bytes)
+values(true,true,1000,30,1048576);
+
+do $$
+declare p jsonb; pid uuid; rid uuid; aid uuid; cid uuid; result boolean;
+begin
+  p:=public.reserve_time_capsule_delivery_purchase(
+    '30000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001');
+  pid:=(p->>'id')::uuid;
+  if p->>'status'<>'pending_payment' then raise exception 'PURCHASE_NOT_PENDING'; end if;
+
+  -- Idempotent replay returns the same purchase.
+  if (public.reserve_time_capsule_delivery_purchase(
+    '30000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',
+    '40000000-0000-4000-8000-000000000001')->>'id')::uuid <> pid then
+    raise exception 'IDEMPOTENCY_REPLAY_CREATED_DUPLICATE';
+  end if;
+
+  begin
+    perform public.reserve_time_capsule_delivery_purchase(
+      '30000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000002',
+      '40000000-0000-4000-8000-000000000002');
+    raise exception 'UNOWNED_CAPSULE_ACCEPTED';
+  exception when others then
+    if sqlerrm='UNOWNED_CAPSULE_ACCEPTED' then raise; end if;
+    if sqlerrm not in ('TIME_CAPSULE_NOT_OWNED','TIME_CAPSULE_MEMORIAL_NOT_OWNED') then raise; end if;
+  end;
+
+  perform public.apply_verified_time_capsule_delivery_payment(
+    pid,'987654321','approved',1000,'ARS',repeat('a',64));
+  if (select status from public.time_capsule_delivery_purchases where id=pid)<>'paid' then
+    raise exception 'APPROVED_PAYMENT_NOT_PAID';
+  end if;
+
+  insert into public.time_capsule_delivery_recipients(
+    purchase_id,owner_id,channel,destination_ciphertext,destination_fingerprint,consent_confirmed_at
+  ) values(pid,'10000000-0000-4000-8000-000000000001','email',decode('010203','hex'),repeat('b',64),now())
+  returning id into rid;
+
+  insert into public.time_capsule_delivery_attachments(
+    purchase_id,owner_id,storage_path,mime_type,byte_size,sha256
+  ) values(pid,'10000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001/'||pid::text||'/asset.jpg',
+    'image/jpeg',100,repeat('c',64)) returning id into aid;
+
+  begin
+    update public.time_capsule_delivery_recipients set channel_ready=true where id=rid;
+    raise exception 'UNVERIFIED_CHANNEL_ENABLED';
+  exception when others then
+    if sqlerrm='UNVERIFIED_CHANNEL_ENABLED' then raise; end if;
+    if sqlerrm<>'TIME_CAPSULE_CHANNEL_NOT_VERIFIED' then raise; end if;
+  end;
+
+  begin
+    perform * from public.claim_due_time_capsule_delivery_jobs(null);
+    raise exception 'NULL_DELIVERY_BATCH_ACCEPTED';
+  exception when others then
+    if sqlerrm='NULL_DELIVERY_BATCH_ACCEPTED' then raise; end if;
+    if sqlerrm<>'TIME_CAPSULE_DELIVERY_BATCH_INVALID' then raise; end if;
+  end;
+
+  begin
+    perform * from public.claim_expired_time_capsule_attachment_cleanup(null);
+    raise exception 'NULL_CLEANUP_BATCH_ACCEPTED';
+  exception when others then
+    if sqlerrm='NULL_CLEANUP_BATCH_ACCEPTED' then raise; end if;
+    if sqlerrm<>'TIME_CAPSULE_CLEANUP_BATCH_INVALID' then raise; end if;
+  end;
+
+  update public.time_capsule_delivery_purchases
+    set retention_expires_at=now()-interval '1 second' where id=pid;
+  perform * from public.claim_expired_time_capsule_attachment_cleanup(10);
+  if (select status from public.time_capsule_delivery_purchases where id=pid)<>'expired' then
+    raise exception 'RETENTION_NOT_EXPIRED';
+  end if;
+  if not exists(select 1 from public.time_capsule_delivery_storage_cleanup
+    where purchase_id=pid and storage_path='10000000-0000-4000-8000-000000000001/'||pid::text||'/asset.jpg') then
+    raise exception 'ATTACHMENT_CLEANUP_NOT_QUEUED';
+  end if;
+  if exists(select 1 from public.time_capsule_delivery_recipients where id=rid) then
+    raise exception 'EXPIRED_RECIPIENT_NOT_PURGED';
+  end if;
+  if not exists(select 1 from public.time_capsule_delivery_attachments where id=aid) then
+    raise exception 'ATTACHMENT_METADATA_REMOVED_BEFORE_STORAGE_CONFIRMATION';
+  end if;
+
+  select id into cid from public.time_capsule_delivery_storage_cleanup where purchase_id=pid;
+  select lease_token into result from public.time_capsule_delivery_storage_cleanup where id=cid;
+  if not public.complete_expired_time_capsule_attachment_cleanup(
+    cid,pid,'10000000-0000-4000-8000-000000000001/'||pid::text||'/asset.jpg',
+    (select lease_token from public.time_capsule_delivery_storage_cleanup where id=cid)) then
+    raise exception 'CLEANUP_COMPLETION_REJECTED';
+  end if;
+  if exists(select 1 from public.time_capsule_delivery_attachments where id=aid) then
+    raise exception 'ATTACHMENT_METADATA_NOT_REMOVED_AFTER_CONFIRMATION';
+  end if;
+end $$;
+
+select 'private_capsule_postgres_integration_ok' as result;
