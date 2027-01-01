@@ -11,6 +11,10 @@ on:
       - "workers/memorial_audio_cleanup_worker.py"
       - "workers/memorial_audio_cleanup.py"
       - "workers/tests/test_memorial_audio_cleanup_worker.py"
+      - "workers/time_capsule_delivery_cleanup.py"
+      - "workers/tests/test_time_capsule_delivery_cleanup.py"
+      - "workers/queue_worker.py"
+      - "supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql"
       - ".github/workflows/worker-supervisor-tests.yml"
   pull_request:
     branches: [main]
@@ -22,6 +26,10 @@ on:
       - "workers/memorial_audio_cleanup_worker.py"
       - "workers/memorial_audio_cleanup.py"
       - "workers/tests/test_memorial_audio_cleanup_worker.py"
+      - "workers/time_capsule_delivery_cleanup.py"
+      - "workers/tests/test_time_capsule_delivery_cleanup.py"
+      - "workers/queue_worker.py"
+      - "supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql"
       - ".github/workflows/worker-supervisor-tests.yml"
   workflow_dispatch:
 
@@ -41,3 +49,7 @@ jobs:
           python-version: "3.11"
       - name: Run isolated supervisor tests
         run: python -m unittest -v workers.tests.test_worker_supervisor workers.tests.test_memorial_audio_cleanup_worker
+      - name: Run private time-capsule retention cleanup tests and compile worker modules
+        run: |
+          python -m unittest -v workers.tests.test_time_capsule_delivery_cleanup
+          python -m compileall -q workers
