@@ -2553,3 +2553,8 @@ La experiencia de cápsulas debe permitir combinar texto, fotografías/imágenes
 
 ### Hito 368 — cápsulas con contenido exclusivamente multimedia
 El editor no debe exigir texto escrito si el titular desea conservar únicamente fotos, vídeo, audio o documentos. Mantener título y fecha programada como datos visibles obligatorios, explicar que el contenido principal está en los adjuntos y mostrar un estado vacío comprensible cuando no hay mensaje.
+
+
+## Hito 374 — Estados de recuperación de adjuntos de cápsulas
+
+La integración del worker de limpieza es una operación interna y no añade controles administrativos de infraestructura a la interfaz de familias. La UI de cápsulas debe distinguir entre eliminación solicitada, limpieza pendiente de Storage y eliminación confirmada; no mostrar éxito definitivo cuando el backend informa `cleanup_pending`. Los errores recuperables deben conservar un mensaje claro y permitir que el titular vuelva a consultar el estado sin revelar paths internos, tokens, leases ni URLs firmadas persistentes. Mantener el diseño multimedia accesible y adaptable ya definido para imagen, audio, vídeo y PDF.
