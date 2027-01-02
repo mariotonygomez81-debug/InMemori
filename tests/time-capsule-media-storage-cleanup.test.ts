@@ -51,7 +51,7 @@ test("worker confirms exact object absence before token-fenced completion and re
 
 test("disposable PostgreSQL workflow applies cleanup migration and runs worker recovery tests", () => {
   assert.match(workflow, /20270102040000_time_capsule_media_storage_cleanup\.sql/);
-  assert.match(workflow, /python -m unittest tests\/workers\/test_time_capsule_media_storage_cleanup\.py/);
+  assert.match(workflow, /python -m unittest discover -s tests\/workers/);
   const integration = readFileSync("tests/postgres/time-capsule-media-integration.sql", "utf8");
   assert.match(integration, /STALE_CLEANUP_TOKEN_WAS_ACCEPTED/);
   assert.match(integration, /CURRENT_CLEANUP_TOKEN_NOT_ACCEPTED/);
