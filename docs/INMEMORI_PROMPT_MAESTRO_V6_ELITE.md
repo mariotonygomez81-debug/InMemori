@@ -5393,3 +5393,12 @@ La inspección de las capturas de viewport mostró que la imagen podía tomarse 
 - En el alcance revisado no se reproduce un nuevo defecto P0/P1 que justifique modificar código. No introducir cambios especulativos ni interpretar pruebas unitarias/contratos como evidencia de Storage binario remoto.
 - Mantener baseline ponderado global **77,43%**: la etapa cierra una revisión de robustez y CI, sin habilitar una nueva capacidad de usuario final.
 - Sin despliegue ni cambios de Render; sin migraciones ni escrituras en Supabase remoto. Mejoras Futuras permanece intacto y en solo lectura.
+
+
+## HITO 366 — hardening CSRF de mutaciones autenticadas (2027-01-02)
+- Hallazgo P1: cuatro endpoints autenticados por cookie no aplicaban la protección CSRF existente: checkout principal, recuperación de pago, reclamación de pedidos de aliados y checkout de entrega privada de cápsulas.
+- Corrección: incorporar `isCrossSiteMutation(request)` como primera comprobación de cada POST, antes de leer el cuerpo, resolver sesión o ejecutar operaciones de negocio. Se conserva compatibilidad con las solicitudes same-origin y los mecanismos de autenticación explícita de servidor previstos por el helper.
+- Regresión: `tests/csrf-api-coverage.test.ts` verifica los cuatro endpoints y los casos de origen externo, origen null, metadatos ausentes, same-origin, Bearer y webhook firmado. Se agregó el archivo al script explícito `test:preview` de `package.json`.
+- Commits de código: `2cb134fb91ab76ddd0665699c2d5e4621fb70403`, `4dc4a6d13218e455bca920cf0a61a0b09b794c72`, `94ab1d43f6293bace9041524e6afb1dce5f663cf`, `ecbd6eeb0b36b9b8411bac59ac9e3a114c86a2a1`, `24d0eeb74e9f9d3e10a722d012415d389fc232a9`, `5b0cf0e66a926ba6c7e07bf33eaba87529e7e63b`.
+- CI #53231935358 sobre el commit `5b0cf0e66a926ba6c7e07bf33eaba87529e7e63b`: dependencias, npm audit informativo, TypeScript estricto, contratos de cápsulas/pagos/adjuntos, criptografía/binarios, Support Center, suite de aplicación y ESLint SUCCESS; build de producción en curso al registrar esta nota. No cerrar el hito hasta resultado terminal SUCCESS.
+- No se desplegó ni modificó Render; no se aplicaron migraciones ni escrituras remotas en Supabase. Mejoras Futuras permanece intacto y en solo lectura. Baseline ponderado: **77,43%** (hardening de seguridad sin nueva capacidad funcional visible).
