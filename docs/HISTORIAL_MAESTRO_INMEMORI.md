@@ -12017,3 +12017,9 @@ Sin escrituras ni migraciones en Supabase remoto; sin cambios ni despliegue en R
 **Baseline global ponderado:** **77,43%**, sin incremento. La mejora es resiliencia backend verificada en entorno desechable/simulado; no acredita todavía disponibilidad real del bucket ni una nueva capacidad operativa en producción.
 
 No se realizaron escrituras ni migraciones en Supabase remoto; no se hicieron cambios ni despliegues en Render. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto.
+
+### CIERRE CI FINAL — Hito 371
+- Workflow **#53288275889** — Anonymous preview, commercial landing and partner portal checks: **SUCCESS**, intento 1, commit funcional `3f280a4bc63c0857eb8b87fc975e90cef6a73c8e`. TypeScript estricto SUCCESS; contratos de cápsulas/pagos/seguridad/adjuntos SUCCESS; suite de aplicación: **568 passed, 0 failed**; ESLint SUCCESS; build Next.js de producción SUCCESS (compilación y generación de páginas estáticas 13/13).
+- Workflow **#53288275896** — Time capsule multimedia PostgreSQL integration: **SUCCESS**, intento 1, mismo commit funcional. Cinco pruebas unitarias aisladas del worker SUCCESS y migraciones/contratos PostgreSQL desechable SUCCESS, con salida `time_capsule_media_postgres_integration_ok`.
+- Los workflows de intentos anteriores que fallaron lo hicieron por la inclusión omitida de la migración en el fixture SQL y por una aserción de test que aún esperaba el comando unittest anterior. Ambos defectos quedaron corregidos antes de los dos resultados SUCCESS anteriores; no se ocultaron ni se contabilizaron como éxito.
+- El commit documental de cierre en `main` no modifica el código probado. Baseline global ponderado se mantiene en **77,43%**. La integración E2E real con Supabase Storage y el adaptador oficial de entrega privada siguen pendientes; el scheduler de limpieza permanece cerrado por defecto.
