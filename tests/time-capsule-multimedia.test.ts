@@ -96,7 +96,8 @@ test("private media links renew before expiry and when a suspended tab becomes v
   const media = readFileSync("src/components/memorials/TimeCapsuleMedia.tsx", "utf8");
   assert.match(media, /expires_in_seconds/);
   assert.match(media, /Math\.min\(\.\.\.items\.map/);
-  assert.match(media, /Math\.max\(5, nextExpiry - 10\) \* 1000/);
+  assert.match(media, /schedule\(Math\.max\(5, nextExpiry - 10\)\)/);
+  assert.match(media, /Math\.max\(1, delaySeconds\) \* 1000/);
   assert.match(media, /window\.setTimeout\(async \(\) => \{/);
   assert.match(media, /document\.visibilityState === "visible"/);
   assert.match(media, /document\.addEventListener\("visibilitychange", onVisible\)/);
