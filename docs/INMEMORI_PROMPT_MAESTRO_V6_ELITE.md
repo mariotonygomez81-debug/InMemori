@@ -5419,3 +5419,7 @@ La inspección de las capturas de viewport mostró que la imagen podía tomarse 
 - Las URLs firmadas son temporales y no sustituyen autorización de servidor. No exponer rutas internas de Storage ni secretos.
 - Las pruebas deben cubrir titular/no titular, estado bloqueado/liberado, eliminación individual, fallo de Storage, fallo DB y limpieza de todos los adjuntos al eliminar la cápsula.
 - La entrega programada a terceros requiere consentimiento explícito, canal verificado y adaptador real autorizado; no simular envío ni declarar entrega exitosa por crear un job.
+
+
+### Hito 368 — cápsulas multimedia sin texto obligatorio
+Una cápsula puede contener únicamente fotografías, vídeos, audios o PDF: título y fecha de apertura siguen siendo obligatorios, pero el mensaje escrito es opcional. La UI, el esquema Zod y la función SQL segura deben aceptar este caso de forma coherente. La creación conserva todos los controles de titularidad, elegibilidad del plan, cupo y fecha futura.
