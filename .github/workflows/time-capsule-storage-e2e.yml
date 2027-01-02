@@ -1,0 +1,78 @@
+name: Time capsule multimedia Supabase Storage E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/config.toml"
+      - "supabase/migrations/001_inmemori_elite_schema.sql"
+      - "supabase/migrations/019_secure_time_capsules.sql"
+      - "supabase/migrations/017_explicit_memorial_publication.sql"
+      - "supabase/migrations/20270102010000_time_capsule_multimedia.sql"
+      - "supabase/migrations/20270102020000_time_capsule_media_first.sql"
+      - "supabase/migrations/20270102030000_time_capsule_public_media_projection.sql"
+      - "supabase/migrations/20270102040000_time_capsule_media_storage_cleanup.sql"
+      - "tests/e2e/time-capsule-storage.e2e.mjs"
+      - "tests/time-capsule-resend-sandbox.test.ts"
+      - "src/lib/time-capsule-resend.ts"
+      - ".github/workflows/time-capsule-storage-e2e.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "tests/e2e/time-capsule-storage.e2e.mjs"
+      - "tests/time-capsule-resend-sandbox.test.ts"
+      - "src/lib/time-capsule-resend.ts"
+      - ".github/workflows/time-capsule-storage-e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  local-storage-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out main source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Install the official Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: v2.stable
+      - name: Guard against hosted project access
+        run: |
+          test -f supabase/config.toml
+          test -z "${SUPABASE_ACCESS_TOKEN:-}"
+          test -z "${SUPABASE_DB_URL:-}"
+          grep -q 'project_id = "inmemori-local-e2e"' supabase/config.toml
+      - name: Start disposable local Supabase stack
+        run: supabase start
+      - name: Apply all repository migrations to the local stack only
+        run: supabase db reset --local
+      - name: Export local-only API credentials
+        shell: bash
+        run: |
+          supabase status -o env > /tmp/inmemori-supabase-local.env
+          set -a
+          source /tmp/inmemori-supabase-local.env
+          set +a
+          case "$API_URL" in http://127.0.0.1:*|http://localhost:*) ;; *) echo "Refusing non-local Supabase URL"; exit 1 ;; esac
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Run real binary Storage, privacy, cleanup and publication E2E
+        run: node tests/e2e/time-capsule-storage.e2e.mjs
+      - name: Run offline Resend sandbox adapter contract tests
+        run: npm run test:resend-sandbox
+      - name: Stop disposable Supabase stack
+        if: always()
+        run: supabase stop --no-backup
