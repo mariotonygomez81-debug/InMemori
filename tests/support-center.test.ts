@@ -113,7 +113,7 @@ test("security matrices include paginated message-history reads and preserve the
   const first = read("docs/API_SECURITY_MATRIX_HITO_036.md");
   const second = read("docs/API_SECURITY_MATRIX_HITO036.md");
   const routeInventory = (matrix: string) =>
-    [...matrix.matchAll(/^\| (\/api\/[^|]+) \|/gm)].map((match) => match[1].trim());
+    Array.from(matrix.matchAll(/^\| (\/api\/[^|]+) \|/gm), (match) => match[1].trim());
   const firstRoutes = routeInventory(first);
   const secondRoutes = routeInventory(second);
   assert.ok(firstRoutes.length >= 72, "the API inventory must retain its established route coverage");
