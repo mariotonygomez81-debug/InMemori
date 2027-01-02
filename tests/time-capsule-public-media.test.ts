@@ -1,0 +1,48 @@
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const migration = readFileSync("supabase/migrations/20270102030000_time_capsule_public_media_projection.sql", "utf8");
+const api = readFileSync("src/app/api/public/memorials/[slug]/time-capsule-media/route.ts", "utf8");
+const component = readFileSync("src/components/memorials/PublicTimeCapsuleMedia.tsx", "utf8");
+const page = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
+
+test("public media projection requires release, explicit consent, active publication and eligible paid Legado order", () => {
+  assert.match(migration, /tc\.release_status='released'/);
+  assert.match(migration, /tc\.public_release_enabled=true/);
+  assert.match(migration, /tc\.public_consent_at is not null/);
+  assert.match(migration, /tc\.unlock_date <= now\(\)/);
+  assert.match(migration, /m\.is_public=true and m\.is_preview_draft=false and m\.published_at is not null/);
+  assert.match(migration, /p\.revoked_at is null/);
+  assert.match(migration, /pl\.slug='legado'/);
+  assert.match(migration, /md5\(tc\.id::text\) as capsule_key/);
+});
+
+test("browser roles cannot read private Storage paths from the public media projection", () => {
+  assert.match(migration, /revoke all on public\.public_memorial_time_capsule_media from public,anon,authenticated/);
+  assert.match(migration, /grant select on public\.public_memorial_time_capsule_media to service_role/);
+  assert.match(api, /from\("public_memorial_time_capsule_media"\)/);
+  assert.match(api, /createSignedUrl\(item\.storage_path, 60\)/);
+  assert.doesNotMatch(api, /storage_path:\s*item\.storage_path/);
+  assert.match(api, /"Cache-Control": "no-store, max-age=0"/);
+});
+
+test("public API returns short-lived signed URLs only after querying the consent-gated view", () => {
+  const viewRead = api.indexOf('from("public_memorial_time_capsule_media")');
+  const sign = api.indexOf("createSignedUrl(item.storage_path, 60)");
+  const response = api.indexOf("return json({ attachments })");
+  assert.ok(viewRead >= 0 && sign > viewRead && response > sign);
+  assert.match(api, /expires_in_seconds: 60/);
+  assert.match(api, /if \(error \|\| !Array\.isArray\(data\)\)/);
+});
+
+test("public memorial renders images, video, audio and PDFs without autoplay", () => {
+  assert.match(component, /<img src=\{item\.url\}/);
+  assert.match(component, /<video controls preload="none"/);
+  assert.match(component, /<audio controls preload="none"/);
+  assert.match(component, /application\/pdf/);
+  assert.doesNotMatch(component, /autoPlay/);
+  assert.match(component, /item\.capsule_key === capsule\.capsule_key/);
+  assert.match(page, /capsule_key: string/);
+  assert.match(page, /PublicTimeCapsuleMedia slug=\{memorial\.slug\} capsules=\{memorial\.time_capsules\}/);
+});
