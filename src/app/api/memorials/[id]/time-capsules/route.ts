@@ -57,7 +57,7 @@ export async function POST(request:Request,{params}:{params: Promise<{ id: strin
   if(!idSchema.safeParse(id).success) return json({error:"Identificador inválido."},400);
   let body:unknown; try{body=await readJsonBodyLimited(request, 16384);}catch(error){return requestBodyErrorResponse(error) ?? json({error:"JSON inválido."},400); }
   const parsed=timeCapsuleCreateSchema.safeParse(body);
-  if(!parsed.success) return json({error:"Título, mensaje o fecha de apertura inválidos."},400);
+  if(!parsed.success) return json({error:"Título o fecha de apertura inválidos."},400);
   const dateError=validateUnlockDate(parsed.data.unlockDate);
   if(dateError) return json({error:dateError},400);
   try {
