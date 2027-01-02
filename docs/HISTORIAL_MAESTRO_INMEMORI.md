@@ -11806,3 +11806,11 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - Regresión añadida en `tests/time-capsule-private-api.test.ts`: comprueba el orden tombstone → metadato → Storage y la respuesta de limpieza pendiente. La cola y el worker ya existentes proporcionan recuperación de fallos y finalización token-fenced.
 - Commits: `31a1a059ce58184d1aa3c04f320d7909f6c32077` (corrección) y `3292041aad062ef39b75166e5f8944ea7e787881` (regresión). Workflows #53229504037 (private time-capsule contracts) y #53229504052 (application checks) pendientes de cierre; no declarar el hito cerrado hasta SUCCESS y revisar logs si falla.
 - No se aplicaron migraciones ni escrituras remotas de Supabase, no se modificó ni desplegó Render. Mejoras Futuras permanece sin cambios. Baseline ponderado global provisional sin cambio: **77,43%**; esta corrección es robustez/consistencia y no se contabiliza como nueva capacidad funcional hasta evidencia final.
+
+
+### Hito 365 — revisión de recuperación de adjuntos privados (2027-01-02)
+- Confirmado el cierre de CI del Hito 364: workflow #53229504037 (private time-capsule contracts) SUCCESS y #53229504052 (application checks) SUCCESS, ambos en intento 1 sobre `3292041aad062ef39b75166e5f8944ea7e787881`.
+- Revisados `src/app/api/time-capsules/[purchaseId]/attachments/route.ts`, `tests/time-capsule-private-api.test.ts`, `workers/time_capsule_delivery_cleanup.py`, `workers/tests/test_time_capsule_delivery_cleanup.py`, `src/lib/time-capsule-private.ts` y `supabase/migrations/20270101060000_time_capsule_delivery_retention_cleanup.sql`.
+- La revisión confirma: autenticación y ownership de compra, estado paid y retención vigente, límites y detección MIME, SHA-256, URLs firmadas de 60 segundos, tombstone durable previo a borrar metadatos/Storage, confirmación de ausencia del objeto antes del ACK, lease token-fenced y reintentos con backoff.
+- No se demostró un nuevo defecto P0/P1 en este alcance. No se cambió código por sospecha ni se confundió el test con una prueba de Storage binario remoto.
+- Sin escrituras/migraciones remotas de Supabase, sin cambios ni despliegue de Render. Mejoras Futuras continúa solo lectura. Baseline ponderado global: **77,43%**.
