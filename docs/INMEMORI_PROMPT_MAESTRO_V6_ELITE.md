@@ -5432,3 +5432,10 @@ El ciclo de vida de los adjuntos multimedia de cápsulas debe incluir un worker 
 **Fail-closed obligatorio:** el worker arranca en modo heartbeat-only y no crea cliente Supabase ni realiza consultas, escrituras o llamadas Storage mientras no estén activados simultáneamente `INMEMORI_TIME_CAPSULE_MEDIA_STORAGE_READY=true` y `INMEMORI_TIME_CAPSULE_MEDIA_CLEANUP_ENABLED=true`. La habilitación exige bucket y migraciones aplicados y verificados en el entorno correspondiente, además de autorización explícita para ese entorno. No configurar esos flags ni habilitar el worker durante una etapa que prohíba escrituras remotas.
 
 La cobertura debe verificar ambos flags, cero I/O con la compuerta cerrada, un lote acotado cuando esté abierta, heartbeat, supervisión, reinicio y ausencia confirmada antes de ACK. No declarar la limpieza productiva disponible por pruebas simuladas o locales.
+
+
+### CIERRE HITO 374 — evidencia CI (2027-01-02)
+
+El Hito 374 queda cerrado tras verificar los resultados terminales: container startup smoke #53293252093 SUCCESS (build de imagen y HTTP liveness/graceful shutdown), smoke #53293239537 SUCCESS, smoke #53293232379 SUCCESS, Docker runtime contract #53293385129 SUCCESS (283 pruebas, OK) y Worker supervisor unit tests #53293239502 SUCCESS. El fallo intermedio de contrato se debió a una entrada ausente en la segunda copia histórica del inventario API; ambas matrices quedaron sincronizadas y el workflow posterior pasó.
+
+El worker se considera implementado, supervisado y empaquetado; **no se considera activado en producción**. La prueba de compuerta abierta utiliza dependencias simuladas. No se habilitan flags, no se modifica Supabase remoto, no se aplican migraciones ni se realizan operaciones Storage remotas. No se cambia ni despliega Render. El baseline ponderado permanece **77,48%**: no se suma progreso por CI/build sin una capacidad funcional adicional validada. Ver el cierre y la matriz en `docs/HISTORIAL_MAESTRO_INMEMORI.md`.
