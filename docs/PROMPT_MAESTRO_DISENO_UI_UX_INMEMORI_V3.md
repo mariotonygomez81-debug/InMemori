@@ -2460,3 +2460,13 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - No se modifica la UI de cápsulas privadas: el backend remoto de entrega sigue sin tablas ni bucket privado. No hay evidencia de Storage binario remoto ni de recorrido real de compra/adjuntos.
 - Las nuevas pruebas de permisos por rol y RLS son de PostgreSQL descartable. No deben traducirse a CTA, estados visuales o claims de disponibilidad.
 - La revisión de APIs no acredita una nueva capacidad de usuario final. Mantener UI 89,6 y global 77,43%.
+
+
+## HITO 359 — promoción y recorrido de Cápsulas del Tiempo (2027-01-01)
+
+- Incorporar en Inicio una sección editorial destacada con identidad InMemori (verde profundo, alabastro y dorado), mensaje de valor emocional y CTA a conocer las cápsulas y consultar el plan Legado.
+- Añadir una pantalla contextual «Cápsulas del tiempo» accesible desde la navegación principal. Explicar qué puede hacer el titular, el límite real de 10 cápsulas por homenaje, la fecha/hora de apertura y el control de privacidad/consentimiento.
+- La contratación debe dirigir al checkout real /checkout/legado; mostrar el beneficio como incluido en Legado. No crear precio, CTA ni checkout de adicional para Esencial/Homenaje hasta implementar un SKU/contrato de compra real.
+- Explicar el recorrido posterior al pago confirmado: crear homenaje → editor → etapa «Cápsulas del tiempo» → título, mensaje y fecha/hora → guardar en privado. No insinuar que el retorno del proveedor de pago activa el plan.
+- No ilustrar con adjuntos, envío a destinatarios ni canales externos: no forman parte del gestor tradicional vigente. Mantenerlo separado del flujo privado de entrega de pago.
+- Validar responsive y accesibilidad en móvil/escritorio mediante CI y evidencia visual antes de incrementar el porcentaje UI/global o declarar disponible en producción.
