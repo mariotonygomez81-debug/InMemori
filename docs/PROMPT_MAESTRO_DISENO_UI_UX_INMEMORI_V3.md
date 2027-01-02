@@ -2563,3 +2563,8 @@ La integración del worker de limpieza es una operación interna y no añade con
 ### Cierre Hito 374 — evidencia de runtime
 
 El worker de limpieza queda incorporado en el runtime supervisado, con estado fail-closed y sin nuevas opciones de infraestructura en la interfaz de las familias. CI #53293385129 validó 283 pruebas; smoke #53293252093 confirmó build de imagen, HTTP liveness y apagado ordenado. No se debe mostrar la limpieza como servicio activo ni una eliminación como confirmada mientras el entorno Storage no esté habilitado y el backend no haya confirmado el resultado. No hay cambio de puntuación UI; el porcentaje global se mantiene en 77,48%.
+
+
+### HITO 375 — criterio de evidencia funcional y visual (2027-01-02)
+
+No considerar una comprobación HTTP keepalive, un build aislado o una lectura estática como evidencia de una nueva capacidad de usuario. Para cerrar una etapa que afecte la experiencia, exigir checkout reproducible de `main`, pruebas automatizadas pertinentes y evidencia específica del recorrido real en móvil/escritorio cuando haya cambios UI. En la revisión inicial del Hito 375 no hubo checkout/runner local ni stack Supabase local disponible; no se alteró UI ni se atribuyó puntuación adicional. Mantener baseline global **77,48%** hasta que exista una mejora funcional verificable. No tocar Supabase remoto ni Render.
