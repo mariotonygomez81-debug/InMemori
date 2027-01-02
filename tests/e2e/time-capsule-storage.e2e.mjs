@@ -115,6 +115,10 @@ async function main() {
 
   const publicCapsules = ok(await anon.from("public_memorial_time_capsules").select("slug,title").eq("slug", slug), "read public capsule projection");
   assert.ok(publicCapsules.some(item => item.title === "Storage E2E public capsule"), "public capsule projection should be visible after consent and release");
+  const publicMedia = ok(await admin.from("public_memorial_time_capsule_media")
+    .select("public_ref,mime_type,byte_size,storage_path").eq("slug", slug), "read server-only public media projection");
+  assert.equal(publicMedia.length, 1, "published consented media should enter the server-only projection");
+  assert.equal(publicMedia[0].storage_path, publicPath, "server projection must reference the exact private object");
   const privateProjection = await anon.from("public_memorial_time_capsule_media").select("*").eq("slug", slug);
   assert.ok(privateProjection.error, "anonymous role must not read private media paths");
   const anonymousDownload = await anon.storage.from(bucketName).download(publicPath);
@@ -135,6 +139,8 @@ async function main() {
   assert.equal(capsuleAfterRevoke.public_release_enabled, false);
   const hiddenAfterRevoke = ok(await anon.from("public_memorial_time_capsules").select("slug").eq("slug", slug), "check revoked public projection");
   assert.equal(hiddenAfterRevoke.length, 0, "revocation must remove the public capsule projection");
+  const hiddenMediaAfterRevoke = ok(await admin.from("public_memorial_time_capsule_media").select("storage_path").eq("slug", slug), "check revoked media projection");
+  assert.equal(hiddenMediaAfterRevoke.length, 0, "revocation must remove media from the public signing allowlist");
   assert.equal((await fetch(signed.signedUrl)).status, 200, "existing signed URL is not individually revocable by publication withdrawal");
   ok(await admin.storage.from(bucketName).remove([publicPath]), "delete revoked public object");
   assert.notEqual((await fetch(signed.signedUrl)).status, 200, "deleting the object invalidates its already-issued signed URL");
