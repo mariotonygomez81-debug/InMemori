@@ -26,7 +26,7 @@ const TEST_RECIPIENT = /^(delivered|bounced|complained|suppressed)(\+[a-zA-Z0-9.
 const MAX_ATTACHMENT_BYTES = 40 * 1024 * 1024;
 
 export function createResendSandboxAdapter(options: {
-  mode: "sandbox";
+  mode: string;
   apiKey: string;
   fetchImpl?: FetchLike;
 }) {
