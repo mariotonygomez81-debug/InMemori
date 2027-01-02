@@ -5369,3 +5369,10 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 
 ### Hito 363 — estabilización de captura del estado activo
 La inspección de las capturas de viewport mostró que la imagen podía tomarse durante la transición CSS de 160 ms, aunque la aserción semántica ya hubiera pasado. Se añadió espera explícita a que el botón activo alcance el color de estado seleccionado y se verifica que Inicio no conserve `aria-current` en la pantalla Cápsulas. Commit: `b3a12fa6c925d493e4df3207a20cfb1c021ffd84`. CI y nuevo artefacto pendientes; no cerrar hasta inspeccionarlos. Baseline 77,43%.
+
+### Cierre Hito 363 — evidencia final (2027-01-02)
+- CI del commit `b3a12fa6c925d493e4df3207a20cfb1c021ffd84`: workflow #53228025522 Public navigation and visual contrast SUCCESS y #53228025514 Anonymous preview, commercial landing and partner portal checks SUCCESS; ambos en intento 1, sin reintentos manuales.
+- Artefacto nuevo #18437575346 (`public-visual`, 56 PNG, 30.644.776 bytes) descargado e inspeccionado. Las capturas `time-capsules-viewport-{390,625,768,1023}.png` y `time-capsules-1440.png` muestran el destino Cápsulas seleccionado en verde oscuro tras el cambio de página; en escritorio queda resaltado «Cápsulas del tiempo» en la navegación principal.
+- La prueba Playwright verifica `aria-current="page"` para Cápsulas en 390, 625, 768, 1023 y 1440 px; para los cuatro anchos responsive también espera el fondo activo `rgb(32, 59, 50)` y confirma que Inicio no conserva `aria-current`. El workflow completó el build, prueba y publicación del artefacto. No se observan defectos en el alcance inspeccionado.
+- Hito 363 cerrado con evidencia CI + artefacto visual. Baseline ponderado global se mantiene en **77,43%**: esta etapa añade cobertura de regresión/accesibilidad y sincronización de evidencia, no una nueva capacidad funcional.
+- No se desplegó Render ni se modificó Render/Supabase remoto. El documento Mejoras Futuras permaneció intacto y en solo lectura.
