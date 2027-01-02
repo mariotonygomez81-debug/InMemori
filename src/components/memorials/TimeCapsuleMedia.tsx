@@ -24,6 +24,7 @@ export default function TimeCapsuleMedia({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   const endpoint = `/api/memorials/${memorialId}/time-capsules/${capsuleId}/attachments`;
   const refresh = useCallback(async () => {
@@ -38,6 +39,31 @@ export default function TimeCapsuleMedia({
   }, [endpoint]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  async function remove(item: MediaItem) {
+    if (disabled || deleting) return;
+    if (!window.confirm("¿Eliminar definitivamente este archivo de la cápsula?")) return;
+    setError("");
+    setStatus("");
+    setDeleting(item.id);
+    try {
+      const response = await fetch(endpoint, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ attachmentId: item.id }),
+        cache: "no-store"
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo eliminar el archivo.");
+      setItems(current => current.filter(entry => entry.id !== item.id));
+      setStatus("Archivo eliminado de la cápsula.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo eliminar el archivo.");
+      await refresh();
+    } finally {
+      setDeleting(null);
+    }
+  }
 
   async function upload(file?: File) {
     if (!file) return;
@@ -91,6 +117,7 @@ export default function TimeCapsuleMedia({
         {item.mime_type.startsWith("audio/") && <audio controls preload="none" className="w-full" src={item.url}>Tu navegador no puede reproducir este audio.</audio>}
         {item.mime_type === "application/pdf" && <a href={item.url} target="_blank" rel="noreferrer" className="block rounded-md bg-slate-50 p-4 text-sm font-semibold text-slate-800 underline">Abrir documento PDF</a>}
         <p className="mt-2 truncate text-[11px] text-slate-500">{item.mime_type} · {sizeLabel(item.byte_size)}</p>
+        <div className="mt-2 flex items-center justify-between gap-2"><p className="min-w-0 truncate text-[11px] text-slate-500">{item.mime_type} · {sizeLabel(item.byte_size)}</p><button type="button" disabled={disabled || busy || deleting !== null} onClick={() => void remove(item)} className="shrink-0 rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-50">{deleting === item.id ? "Eliminando…" : "Eliminar"}</button></div>
       </li>)}
     </ul>}
     {items.length === 0 && <p className="mt-3 text-xs text-slate-500">Todavía no agregaste archivos a esta cápsula.</p>}
