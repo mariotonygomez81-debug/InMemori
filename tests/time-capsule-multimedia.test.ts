@@ -36,3 +36,16 @@ test("multimedia upload never exposes the private storage path in its response",
   assert.match(api, /url: signed\.signedUrl, expires_in_seconds: 60/);
   assert.doesNotMatch(api, /return json\(\{[^}]*storage_path/);
 });
+
+test("capsule manager exposes multimedia upload and renders supported media types", () => {
+  const manager = readFileSync("src/components/memorials/MemorialTimeCapsulesManager.tsx", "utf8");
+  const media = readFileSync("src/components/memorials/TimeCapsuleMedia.tsx", "utf8");
+  assert.match(manager, /import TimeCapsuleMedia from "\.\/TimeCapsuleMedia"/);
+  assert.match(manager, /<TimeCapsuleMedia memorialId=\{memorialId\} capsuleId=\{capsule\.id\}/);
+  assert.match(media, /type="file"/);
+  assert.match(media, /<img /);
+  assert.match(media, /<video controls/);
+  assert.match(media, /<audio controls/);
+  assert.match(media, /application\/pdf/);
+  assert.match(media, /100 \* 1024 \* 1024/);
+});
