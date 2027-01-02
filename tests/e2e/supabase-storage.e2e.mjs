@@ -42,7 +42,7 @@ test("private object lifecycle: upload, anonymous denial, signed read, expiry an
       headers: { "Content-Type": "image/png", "x-upsert": "false" },
       body: payload,
     });
-    assert.ok(upload.ok, `service upload failed: ${upload.status} ${await upload.text()}`);
+    if (!upload.ok) throw new Error(`service upload failed: ${upload.status} ${await upload.text()}`);
     uploaded = true;
 
     const anonymousRead = await storageRequest(`/object/${bucket}/${objectPath}`, anonKey);
@@ -53,7 +53,7 @@ test("private object lifecycle: upload, anonymous denial, signed read, expiry an
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ expiresIn: 2 }),
     });
-    assert.ok(signedResponse.ok, `signed URL creation failed: ${signedResponse.status} ${await signedResponse.text()}`);
+    if (!signedResponse.ok) throw new Error(`signed URL creation failed: ${signedResponse.status} ${await signedResponse.text()}`);
     const signed = await signedResponse.json();
     assert.ok(signed.signedURL);
     const signedPath = signed.signedURL.startsWith("/") ? signed.signedURL : `/${signed.signedURL}`;
@@ -72,7 +72,7 @@ test("private object lifecycle: upload, anonymous denial, signed read, expiry an
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prefixes: [objectPath] }),
     });
-    assert.ok(deletion.ok, `object deletion failed: ${deletion.status} ${await deletion.text()}`);
+    if (!deletion.ok) throw new Error(`object deletion failed: ${deletion.status} ${await deletion.text()}`);
     uploaded = false;
 
     const afterDelete = await storageRequest(`/object/${bucket}/${objectPath}`, serviceKey);
