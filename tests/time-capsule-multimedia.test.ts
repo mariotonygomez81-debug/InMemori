@@ -1,0 +1,38 @@
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+test("time capsule multimedia migration provisions a private owner-scoped media table and bucket", () => {
+  const migration = readFileSync("supabase/migrations/20270102010000_time_capsule_multimedia.sql", "utf8");
+  assert.match(migration, /create table if not exists public\.time_capsule_media/);
+  assert.match(migration, /references public\.time_capsules\(id\) on delete cascade/);
+  assert.match(migration, /references public\.memorials\(id\) on delete cascade/);
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /revoke all on public\.time_capsule_media from public,anon,authenticated/);
+  assert.match(migration, /'audio\/mpeg','audio\/mp4','audio\/wav','audio\/ogg'/);
+  assert.match(migration, /'application\/pdf'/);
+  assert.match(migration, /'time-capsule-media','time-capsule-media',false,104857600/);
+});
+
+test("capsule multimedia API checks ownership and locked state before upload or signed read", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/[capsuleId]/attachments/route.ts", "utf8");
+  assert.match(api, /auth\.getUser\(\)/);
+  assert.match(api, /eq\("user_id", user\.id\)/);
+  assert.match(api, /eq\("owner_id", user\.id\)/);
+  assert.match(api, /capsule\.release_status !== "locked"/);
+  assert.match(api, /Date\.parse\(capsule\.unlock_date\) <= Date\.now\(\)/);
+  assert.match(api, /createSignedUrl\(item\.storage_path, 60\)/);
+  assert.match(api, /readRequestBytesLimited\(request, MAX_BYTES\)/);
+  assert.match(api, /detected !== contentType/);
+  assert.match(api, /createHash\("sha256"\)/);
+  assert.match(api, /MAX_BYTES = 100 \* 1024 \* 1024/);
+  assert.match(api, /"audio\/mpeg"/);
+  assert.match(api, /"application\/pdf"/);
+});
+
+test("multimedia upload never exposes the private storage path in its response", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/[capsuleId]/attachments/route.ts", "utf8");
+  assert.match(api, /return json\(\{ attachment: data \}, 201\)/);
+  assert.match(api, /url: signed\.signedUrl, expires_in_seconds: 60/);
+  assert.doesNotMatch(api, /return json\(\{[^}]*storage_path/);
+});
