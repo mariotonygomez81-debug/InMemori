@@ -91,7 +91,7 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
   function resetForm(){setTitle("");setBody("");setUnlockAt("");setEditing(null);}
   async function submit(e:FormEvent){
     e.preventDefault();
-    if(!title.trim()||!body.trim()||!unlockAt)return;
+    if(!title.trim()||!unlockAt)return;
     const date=new Date(unlockAt);
     if(!Number.isFinite(date.getTime())){setError("Elegí una fecha y hora válida.");return;}
     const saved=editing
@@ -120,14 +120,14 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
         <input value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} required disabled={busy} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Un mensaje para el futuro"/>
       </label>
       <label className="text-xs font-medium text-slate-600">Mensaje
-        <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={5000} rows={4} required disabled={busy} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Escribí lo que querés compartir cuando llegue el momento."/>
+        <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={5000} rows={4} disabled={busy} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Opcional: escribí un mensaje o agregá recuerdos multimedia."/>
         <span className="mt-1 block text-right text-[11px] text-slate-400">{body.length}/5000</span>
       </label>
       <label className="text-xs font-medium text-slate-600">Fecha y hora de apertura (hora local)
         <input type="datetime-local" value={unlockAt} onChange={e=>setUnlockAt(e.target.value)} required disabled={busy} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
       </label>
       <div className="flex flex-wrap gap-2">
-        <button disabled={busy||!title.trim()||!body.trim()||!unlockAt||(!editing&&capsules.length>=10)} className="rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{busy?"Guardando…":editing?"Guardar cambios":"Guardar en privado"}</button>
+        <button disabled={busy||!title.trim()||!unlockAt||(!editing&&capsules.length>=10)} className="rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40">{busy?"Guardando…":editing?"Guardar cambios":"Guardar en privado"}</button>
         {editing&&<button type="button" disabled={busy} onClick={resetForm} className="rounded-full border border-slate-300 px-4 py-2.5 text-sm">Cancelar edición</button>}
       </div>
     </form>
@@ -135,7 +135,7 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
       <div className="flex flex-wrap items-start justify-between gap-2"><div><h5 className="font-semibold">{capsule.title}</h5><p className="mt-1 text-xs text-slate-500">Apertura: {dateLabel(capsule.unlock_date)}</p></div>
         <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${capsule.release_status==="released"?"bg-emerald-50 text-emerald-800":capsule.release_status==="withdrawn"?"bg-slate-100 text-slate-600":"bg-amber-50 text-amber-800"}`}>{capsule.release_status==="released"?"Liberada":capsule.release_status==="withdrawn"?"Retirada":"Privada / programada"}</span>
       </div>
-      <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{capsule.message}</p>
+      {capsule.message && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{capsule.message}</p>}{!capsule.message && <p className="mt-3 text-xs text-slate-500">Cápsula multimedia sin mensaje escrito.</p>}
       <TimeCapsuleMedia memorialId={memorialId} capsuleId={capsule.id} disabled={busy || capsule.release_status !== "locked"}/>
       <div className="mt-4 rounded-lg bg-slate-50 p-3">
         <label className="flex items-start gap-2 text-sm">
