@@ -11890,3 +11890,9 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - Nueva migración versionada `supabase/migrations/20270102020000_time_capsule_media_first.sql` sustituye la función segura de creación para aceptar mensaje vacío sin alterar validación de titularidad, pago, plan, cupo ni fecha.
 - `tests/time-capsules.test.ts` cubre la creación sin texto y conserva rechazo de mensaje ausente en el payload (se normaliza como cadena vacía en la UI/API).
 - Commits adicionales: `2f92494` (schema), `64b3023` (UI), `e60d4f0` (migración), `b3e01a6` (pruebas). La migración permanece sin aplicar a Supabase remoto.
+
+
+**Seguimiento CI Hito 368 (consulta de GitHub Actions):**
+- Workflow #53237944995 — Docker runtime contract checks: **SUCCESS** sobre `d73888a`.
+- Workflow #53238057862 — Anonymous preview, commercial landing and partner portal checks: **IN_PROGRESS** sobre `b3e01a6`; al último sondeo, instalación de dependencias estaba en curso. TypeScript y pruebas específicas observadas en la ejecución anterior #53237945005: TypeScript SUCCESS, contratos de cápsulas/pagos SUCCESS, API privada SUCCESS y cifrado/adjuntos SUCCESS; la suite amplia aún no había concluido.
+- Por tanto, Hito 368 queda **implementado en código, pendiente de cierre CI completo**. No se afirma despliegue ni operación real de Supabase Storage.
