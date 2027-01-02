@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.SUPABASE_URL;
@@ -54,7 +54,7 @@ async function addMetadata(capsuleId, path, mimeType = "image/png") {
     storage_path: path,
     mime_type: mimeType,
     byte_size: png.length,
-    sha256: "a".repeat(64)
+    sha256: createHash("sha256").update(png).digest("hex")
   });
 }
 async function claimPath(path) {
@@ -176,8 +176,13 @@ async function main() {
   ok(await admin.rpc("delete_time_capsule_secure", {
     p_capsule_id: fullCapsule, p_memorial_id: memorialId, p_owner_id: userId
   }), "delete full capsule");
-  for (const path of fullPaths) await removeAndAcknowledge(await claimPath(path));
-  assert.ok((await admin.from("time_capsules").select("id").eq("id", fullCapsule).maybeSingle()).data === null, "capsule must be deleted");
+  const fullClaims = ok(await admin.rpc("claim_time_capsule_media_storage_cleanup", { p_limit: 100 }), "claim all full-delete tombstones");
+  for (const path of fullPaths) {
+    const row = fullClaims.find(item => item.storage_path === path);
+    assert.ok(row, `Expected full-capsule cleanup lease for ${path}`);
+    await removeAndAcknowledge(row);
+  }
+  assert.equal((await admin.from("time_capsules").select("id").eq("id", fullCapsule).maybeSingle()).data, null, "capsule must be deleted");
 
   // Failure after successful upload: force a metadata constraint failure, then prove
   // crash/lease-expiry/token-fencing recovery against the real Storage object.
