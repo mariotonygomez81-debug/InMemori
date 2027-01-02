@@ -71,7 +71,8 @@ test("publication panel exposes retry and never leaves a failed review in an end
 
 test("public memorial never renders partial family-facing content when a secondary read fails", () => {
   const page = readFileSync("src/app/m/[slug]/page.tsx", "utf8");
-  assert.match(page, /capsulesError \|\| !Array\.isArray\(capsules\)/);
+  assert.match(page, /legacy\.error \|\| !Array\.isArray\(legacy\.data\)/);
+  assert.match(page, /capsulesWithRefError/);
   assert.match(page, /settingsError\) throw new Error\("PUBLIC_MEMORIAL_CONDOLENCE_SETTINGS_READ_FAILED"\)/);
   assert.match(page, /result\.error \|\| !Array\.isArray\(result\.data\)/);
   assert.match(page, /PUBLIC_MEMORIAL_CONDOLENCES_READ_FAILED/);
