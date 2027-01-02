@@ -12194,3 +12194,14 @@ Se verificó la finalización de los workflows pendientes que habían impedido c
 | **Total** | **100%** | | **77,480% = 77,48%** |
 
 El porcentaje se mantiene en **77,48%**: CI y smoke confirman empaquetado, arranque y contratos, pero no añaden una capacidad de usuario nueva ni prueban limpieza real en el entorno autorizado. No se otorgan puntos por el mero éxito del pipeline. **Hito 374: CERRADO**, con la activación/validación remota de Storage expresamente fuera de alcance y pendiente de autorización.
+
+
+## HITO 375 — auditoría de continuidad y límite de ejecución local (2027-01-02)
+
+**Punto de partida verificado:** rama `main`, commit `6d32864392005875cbf6b4550bacec1e9434b205`. Se volvieron a consultar los cuatro documentos rectores. El documento `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` se mantuvo en solo lectura y sin modificaciones.
+
+**Evidencia CI observada:** workflow automático Render keepalive #53294332427 finalizó SUCCESS; su job `keepalive` completó el paso de tráfico HTTP de salud. Este resultado no acredita un despliegue ni un cambio de configuración en Render.
+
+**Límite de ejecución de esta sesión:** la integración GitHub permitió leer el contenido de `main`, consultar commits y revisar workflows, pero no proporcionó un checkout/terminal del repositorio ni un stack Supabase local desechable. En consecuencia, no se ejecutaron pruebas locales de aplicación, Docker, PostgreSQL ni Storage; tampoco se incorporó código funcional nuevo. No se realizaron escrituras, migraciones ni operaciones contra Supabase remoto, y no se modificó ni desplegó Render.
+
+**Decisión de calidad:** Hito 375 permanece ABIERTO. No se declara una funcionalidad P0/P1 construida ni se incrementa el porcentaje a partir de una comprobación HTTP ajena al código funcional. Baseline ponderado conservado: **77,48%**. Para continuar con implementación y evidencia binaria se necesita un runner/checkout autorizado de `main` con posibilidad de iniciar un stack Supabase local y ejecutar la suite correspondiente. El backlog Mejoras Futuras permanece intacto.
