@@ -65,6 +65,8 @@ on:
       - "workers/queue_worker.py"
       - "workers/youtube_upload_worker.py"
       - "workers/worker_supervisor.py"
+      - "workers/time_capsule_media_cleanup_worker.py"
+      - "workers/tests/test_time_capsule_media_cleanup_worker.py"
       - "workers/preview_cleanup.py"
       - "workers/public_storage_cleanup.py"
       - "workers/paid_photo_cleanup.py"
@@ -122,4 +124,4 @@ jobs:
         with:
           python-version: "3.11"
       - name: Run static Docker runtime contract tests (live tests remain opt-in)
-        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_worker_supervisor workers.tests.test_account_deletion_worker workers.tests.test_account_deletion_processor workers.tests.test_public_storage_cleanup workers.tests.test_preview_cleanup workers.tests.test_paid_photo_cleanup workers.tests.test_storage_orphan_inventory workers.tests.test_preview_claim_quarantine_inventory workers.tests.test_preview_claim_stale_preparing_inventory workers.tests.test_preview_claim_lease_generation_contract workers.tests.test_api_authorization_contract
+        run: python -m unittest -v workers.tests.test_container_runtime.DockerRuntimeStaticContractTests workers.tests.test_worker_supervisor workers.tests.test_time_capsule_media_cleanup_worker workers.tests.test_account_deletion_worker workers.tests.test_account_deletion_processor workers.tests.test_public_storage_cleanup workers.tests.test_preview_cleanup workers.tests.test_paid_photo_cleanup workers.tests.test_storage_orphan_inventory workers.tests.test_preview_claim_quarantine_inventory workers.tests.test_preview_claim_stale_preparing_inventory workers.tests.test_preview_claim_lease_generation_contract workers.tests.test_api_authorization_contract
