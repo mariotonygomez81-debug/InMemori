@@ -125,3 +125,40 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return json({ error: "No se pudo cargar el archivo multimedia." }, 503);
   }
 }
+
+
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string; capsuleId: string }> }) {
+  const { id, capsuleId } = await params;
+  if (!uuid.safeParse(id).success || !uuid.safeParse(capsuleId).success) return json({ error: "Identificador inválido." }, 400);
+  let body: unknown;
+  try {
+    const { readJsonBodyLimited, requestBodyErrorResponse } = await import("@/lib/security/request-body-limit");
+    body = await readJsonBodyLimited(request, 4096);
+  } catch (error) {
+    const { requestBodyErrorResponse } = await import("@/lib/security/request-body-limit");
+    return requestBodyErrorResponse(error) ?? json({ error: "JSON inválido." }, 400);
+  }
+  const parsed = z.object({ attachmentId: uuid }).strict().safeParse(body);
+  if (!parsed.success) return json({ error: "Adjunto inválido." }, 400);
+  try {
+    const ctx = await ownerContext(id, capsuleId);
+    if ("response" in ctx) return ctx.response;
+    const { data: item, error: lookupError } = await ctx.admin.from("time_capsule_media")
+      .select("id,storage_path").eq("id", parsed.data.attachmentId)
+      .eq("capsule_id", capsuleId).eq("memorial_id", id).eq("owner_id", ctx.user.id).maybeSingle();
+    if (lookupError) return json({ error: "No se pudo consultar el archivo." }, 503);
+    if (!item) return json({ error: "No se encontró el archivo propio." }, 404);
+
+    // Remove the private object first. If Storage fails, metadata remains intact and
+    // the owner can safely retry; never report deletion before Storage confirms it.
+    const { error: storageError } = await ctx.admin.storage.from("time-capsule-media").remove([item.storage_path]);
+    if (storageError) return json({ error: "No se pudo eliminar el archivo privado; podés reintentar." }, 503);
+
+    const { error: deleteError } = await ctx.admin.from("time_capsule_media").delete()
+      .eq("id", item.id).eq("capsule_id", capsuleId).eq("memorial_id", id).eq("owner_id", ctx.user.id);
+    if (deleteError) return json({ error: "El archivo fue retirado del almacenamiento; reintentá para completar la limpieza del registro." }, 503);
+    return json({ deleted: true });
+  } catch {
+    return json({ error: "No se pudo eliminar el archivo privado." }, 503);
+  }
+}
