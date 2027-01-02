@@ -610,6 +610,8 @@ class DockerRuntimeStaticContractTests(unittest.TestCase):
         self.assertIn('pathname.startsWith("/api/")', source)
         self.assertIn('request.headers.get("content-length")', source)
         self.assertIn("10 * 1024 * 1024", source)
+        self.assertIn("isTimeCapsuleMediaUpload", source)
+        self.assertIn("100 * 1024 * 1024 : isMemorialAudioUpload", source)
         self.assertIn("Number.isSafeInteger(Number(declaredLength))", source)
         self.assertIn("isCrossSiteMutation(request)", source)
         self.assertIn("status: 413", source)
