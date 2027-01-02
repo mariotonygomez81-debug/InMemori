@@ -121,7 +121,7 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
       </label>
       <label className="text-xs font-medium text-slate-600">Mensaje
         <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={5000} rows={4} disabled={busy} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Opcional: escribí un mensaje o agregá recuerdos multimedia."/>
-        <span className="mt-1 block text-right text-[11px] text-slate-400">{body.length}/5000</span>
+        <span className="mt-1 block text-xs leading-5 text-slate-500">Podés guardar solo fotos, vídeos, audios o PDF y añadirlos después de crear la cápsula.</span>\n        <span className="mt-1 block text-right text-[11px] text-slate-400">{body.length}/5000</span>
       </label>
       <label className="text-xs font-medium text-slate-600">Fecha y hora de apertura (hora local)
         <input type="datetime-local" value={unlockAt} onChange={e=>setUnlockAt(e.target.value)} required disabled={busy} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
