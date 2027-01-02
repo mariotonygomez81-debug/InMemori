@@ -2568,3 +2568,10 @@ El worker de limpieza queda incorporado en el runtime supervisado, con estado fa
 ### HITO 375 — criterio de evidencia funcional y visual (2027-01-02)
 
 No considerar una comprobación HTTP keepalive, un build aislado o una lectura estática como evidencia de una nueva capacidad de usuario. Para cerrar una etapa que afecte la experiencia, exigir checkout reproducible de `main`, pruebas automatizadas pertinentes y evidencia específica del recorrido real en móvil/escritorio cuando haya cambios UI. En la revisión inicial del Hito 375 no hubo checkout/runner local ni stack Supabase local disponible; no se alteró UI ni se atribuyó puntuación adicional. Mantener baseline global **77,48%** hasta que exista una mejora funcional verificable. No tocar Supabase remoto ni Render.
+
+
+### CIERRE HITO 375 — privacidad de Storage y validación de regresión
+
+No se modificó UI ni se añadieron controles visuales para un servicio que no está habilitado en producción. La prueba E2E de Supabase local confirma el contrato de privacidad del bucket multimedia de cápsulas: objeto privado, acceso anónimo denegado, acceso temporal firmado, expiración efectiva y eliminación confirmada. La interfaz no debe convertir esta evidencia local en una promesa de disponibilidad de Storage remoto ni de entrega a destinatarios.
+
+La suite de aplicación corrigió contratos obsoletos de inventario de rutas; TypeScript, contratos de cápsulas/pagos/adjuntos, cifrado/binarios, Support Center, suite de aplicación, ESLint y build terminaron SUCCESS en workflow #53300354473. El stack Supabase local y sus 2 pruebas E2E terminaron SUCCESS en #53300354464. No hay cambios visuales ni nueva capacidad de usuario, por lo que la puntuación UI y el porcentaje global permanecen sin variación; baseline **77,48%**. Hito 375 cerrado.
