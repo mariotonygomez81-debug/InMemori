@@ -12288,3 +12288,8 @@ El aumento frente a 77,48% procede exclusivamente del área Multimedia y workers
 | Multimedia y workers | 10% | **66,9** | **6,690** |
 | Infraestructura e integraciones | 10% | 70,0 | 7,000 |
 | **Total** | **100%** | | **77,550% = 77,55%** |
+
+
+### Aclaración de evidencia CI — Hito 377
+
+La cifra de la suite en la entrada de cierre se precisa con el log del workflow final #53310567684: **572 pruebas aprobadas, 0 fallidas**. El resultado 571/1 corresponde exclusivamente al workflow anterior #53310546375, que falló por la aserción nueva de texto; se corrigió en el commit `08263f0b85b372ece22d3ef81e33bb0565868c31` y la ejecución final pasó completa. El workflow local Supabase #53310596089 también terminó SUCCESS y detuvo el stack.
