@@ -11741,3 +11741,15 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 **Evidencia/pendientes:** el cambio está comprometido en main; falta observar CI automático del commit y realizar evidencia visual real. Render AutoDeploy sigue OFF y la promoción no se considera publicada en la URL productiva. No se incrementa el porcentaje por código aún no desplegado/validado visualmente; baseline ponderado se conserva en **77,43%**.
 
 - Addendum Hito 359: se incorporó también «Cápsulas» a la navegación rápida inferior móvil en commit `f74cb745010b40ddcb1840a0d7b45b334b7ef45b`. Los workflows de landing iniciados para el commit principal `ab79ce7dba4ae8b3e8946efdd622fc98bfbb7a68` estaban IN_PROGRESS en la última consulta; la validación del commit posterior y la evidencia visual quedan pendientes.
+
+
+## HITO 360 — cierre de brecha de evidencia visual responsive (2027-01-02)
+
+- Se releen los cuatro documentos maestros vigentes desde main; PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece intacto y en solo lectura.
+- Verificación de Hito 359: workflow #53221182013 (Anonymous preview, commercial landing and partner portal checks) SUCCESS, incluyendo TypeScript strict, contratos, suite de aplicación, ESLint y Next.js production build. Workflow #53221182202 (Public navigation and visual contrast) SUCCESS.
+- El artefacto #18433029915 del workflow visual contiene 42 capturas, pero ninguna de la pantalla «Cápsulas del tiempo»; sí contiene Inicio y otras secciones. Esta brecha no se interpreta como defecto visual de la landing, sino como falta de cobertura/captura específica.
+- Se añade tests/visual/time-capsules.mjs: recorre Inicio y Cápsulas del Tiempo a 390, 625, 768, 1023 y 1440 px; comprueba encabezados, beneficio incluido en Legado, límite de 10 cápsulas, mensaje de hasta 5.000 caracteres, exclusión de adjuntos/canales externos, checkout /checkout/legado y ausencia de overflow; genera capturas diferenciadas home y sección.
+- Se incorpora el script al workflow .github/workflows/public-visual.yml. Commits: test e34ed4acc8c8c9c6496f1f62bc4c50d9cce0fff2; workflow 1c656ca936371a3e4cd61c9cb468c4c47b9ede91.
+- CI nuevo en curso al cierre de esta nota: Public navigation and visual contrast #53222663181 sobre 1c656ca; Anonymous preview, commercial landing and partner portal checks #53222659657 sobre e34ed4ca; otro Public navigation #53222659532 en cola sobre e34ed4ca. No declarar estas ejecuciones verdes todavía.
+- No se detectó defecto funcional de la UI existente; el defecto demostrado fue cobertura insuficiente de evidencia. No se cambia la interfaz comercial, el checkout ni la lógica de cápsulas.
+- Render permanece sin cambios ni despliegue. Baseline global ponderado se conserva en **77,43%** hasta CI verde e inspección de capturas responsive específicas.
