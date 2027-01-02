@@ -4,6 +4,7 @@
 \i supabase/migrations/20270102010000_time_capsule_multimedia.sql
 \i supabase/migrations/20270102020000_time_capsule_media_first.sql
 \i supabase/migrations/20270102030000_time_capsule_public_media_projection.sql
+\i supabase/migrations/20270102040000_time_capsule_media_storage_cleanup.sql
 
 insert into auth.users(id,email) values
   ('10000000-0000-4000-8000-000000000001','capsule-owner@example.test');
