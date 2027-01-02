@@ -24,6 +24,7 @@ from workers.paid_photo_cleanup import cleanup_paid_photo_storage
 from workers.private_memorial_audio import download_memorial_audio_track
 from workers.memorial_audio_cleanup import cleanup_private_memorial_audio
 from workers.time_capsule_delivery_cleanup import cleanup_expired_time_capsule_attachments
+from workers.time_capsule_media_storage_cleanup import cleanup_time_capsule_media_storage
 from workers.runtime_config import positive_int
 from workers.visual_composition import automatic_visual_plan, scene_filter, STYLES
 
@@ -36,6 +37,7 @@ PUBLIC_STORAGE_CLEANUP_INTERVAL_SECONDS = positive_int("PUBLIC_STORAGE_CLEANUP_I
 PAID_PHOTO_CLEANUP_INTERVAL_SECONDS = positive_int("PAID_PHOTO_CLEANUP_INTERVAL_SECONDS", 900)
 PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS = positive_int("PRIVATE_AUDIO_CLEANUP_INTERVAL_SECONDS", 900)
 TIME_CAPSULE_DELIVERY_CLEANUP_INTERVAL_SECONDS = positive_int("TIME_CAPSULE_DELIVERY_CLEANUP_INTERVAL_SECONDS", 900)
+TIME_CAPSULE_MEDIA_CLEANUP_INTERVAL_SECONDS = positive_int("TIME_CAPSULE_MEDIA_CLEANUP_INTERVAL_SECONDS", 300)
 COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS = positive_int("COMPLETED_RENDER_UPLOAD_RECONCILIATION_INTERVAL_SECONDS", 900)
 CAPSULE_RELEASE_INTERVAL_SECONDS = positive_int("CAPSULE_RELEASE_INTERVAL_SECONDS", 60)
 MAX_ATTEMPTS = positive_int("RENDER_MAX_ATTEMPTS", 5)
@@ -583,6 +585,32 @@ def time_capsule_delivery_cleanup_scheduler() -> None:
         STOP_REQUESTED.wait(interval)
 
 
+def time_capsule_media_storage_cleanup_scheduler() -> None:
+    """Process traditional capsule-media tombstones only after an explicit worker release."""
+    cleanup_db = None
+    interval = max(60, TIME_CAPSULE_MEDIA_CLEANUP_INTERVAL_SECONDS)
+    while not STOP_REQUESTED.is_set():
+        enabled = os.getenv("INMEMORI_TIME_CAPSULE_MEDIA_CLEANUP_ENABLED", "").strip().lower() == "true"
+        if not enabled:
+            cleanup_db = None
+            STOP_REQUESTED.wait(interval)
+            continue
+        try:
+            if cleanup_db is None:
+                cleanup_db = db_client()
+            metrics = cleanup_time_capsule_media_storage(cleanup_db, limit=100)
+            LOG.info(
+                "Traditional capsule media cleanup checked=%s removed=%s failed=%s oldest_pending_hours=%s",
+                metrics["checked"], metrics["removed"], metrics["failed"], metrics["oldest_pending_hours"],
+            )
+            if metrics["failed"]:
+                LOG.error("Traditional capsule media cleanup alert: tombstones remain queued for retry")
+        except Exception as error:
+            cleanup_db = None
+            LOG.error("Traditional capsule media cleanup cycle failed error_type=%s", type(error).__name__)
+        STOP_REQUESTED.wait(interval)
+
+
 def completed_render_upload_reconciliation_scheduler() -> None:
     """Reconcile prior MP4 intents independently; never delete Storage objects."""
     try:
@@ -638,6 +666,11 @@ def main() -> None:
         daemon=True,
     )
     time_capsule_cleanup_scheduler.start()
+    capsule_media_cleanup_scheduler = threading.Thread(
+        target=time_capsule_media_storage_cleanup_scheduler,
+        name="time-capsule-media-storage-cleanup", daemon=True,
+    )
+    capsule_media_cleanup_scheduler.start()
     upload_reconciliation_scheduler = threading.Thread(
         target=completed_render_upload_reconciliation_scheduler,
         name="completed-render-upload-reconciliation", daemon=True,
@@ -679,6 +712,7 @@ def main() -> None:
     paid_photo_scheduler.join(timeout=5)
     private_audio_scheduler.join(timeout=5)
     time_capsule_cleanup_scheduler.join(timeout=5)
+    capsule_media_cleanup_scheduler.join(timeout=5)
     upload_reconciliation_scheduler.join(timeout=5)
     write_heartbeat("render", state="stopped")
     LOG.info("Render worker stopped after current job")
