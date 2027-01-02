@@ -12273,3 +12273,18 @@ El aumento frente a 77,48% procede exclusivamente del área Multimedia y workers
 **Matriz ponderada:** Multimedia y workers sube de 66,7 a **66,9** (+0,2) por renovación automática de enlaces privados temporales y recuperación al volver a la pestaña. Las demás áreas no cambian. Con peso del 10%, el aporte global aumenta +0,02 puntos porcentuales: **77,53% → 77,55%**. No se atribuyen puntos adicionales por CI, cambios del trigger ni documentación.
 
 **Hito 377: CERRADO** con la limitación explícita de no haber ejecutado un E2E de navegador para el temporizador/visibilidad.
+
+
+### Hito 377 — matriz ponderada actualizada
+
+| Área | Peso | Puntuación | Aporte |
+|---|---:|---:|---:|
+| UI/UX | 15% | 89,6 | 13,440 |
+| Historias y memoriales | 20% | 85,0 | 17,000 |
+| Administración | 15% | 85,4 | 12,810 |
+| Auth y privacidad | 10% | 71,1 | 7,110 |
+| Comercio y pagos | 10% | 65,0 | 6,500 |
+| B2B | 10% | 70,0 | 7,000 |
+| Multimedia y workers | 10% | **66,9** | **6,690** |
+| Infraestructura e integraciones | 10% | 70,0 | 7,000 |
+| **Total** | **100%** | | **77,550% = 77,55%** |
