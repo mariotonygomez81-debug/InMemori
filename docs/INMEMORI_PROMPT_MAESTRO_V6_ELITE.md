@@ -5351,3 +5351,10 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - La corrección está en main: CSS commit b847aac80241eae049848bae321fbf3ab630d366; prueba commit fc08e90eee23720d9e7f3b859742d2588551ec9e.
 - CI posterior a la corrección (#53223775166 visual, #53223775186 checks comerciales) sigue IN_PROGRESS al registrar esta nota. No afirmar cierre de regresión hasta inspeccionar el artefacto posterior y confirmar ambos SUCCESS.
 - No se modificó Render ni se desplegó. Mantener baseline global **77,43%** hasta CI verde y evidencia final inspeccionada.
+
+### HITO 362 — cierre de validación responsive de Cápsulas del Tiempo (2027-01-02)
+- Los workflows #53223775166 (Public navigation and visual contrast) y #53223775186 (Anonymous preview, commercial landing and partner portal checks) finalizaron **SUCCESS** sobre main, commit `fc08e90eee23720d9e7f3b859742d2588551ec9e`.
+- El workflow visual completó build de producción, arranque, comprobación de navegación/contraste y carga de artefacto. Se descargó `public-visual` #18435043463 (30.883.463 bytes; SHA-256 `d4e6fa0c7f94399add41070a60966da157d2053d19585fd0c215cc32d135c0b1`) y se inspeccionaron sus 56 PNG.
+- La evidencia incluye Inicio y Cápsulas del Tiempo a 390, 625, 768, 1023 y 1440 px; capturas de viewport móvil/tablet y capturas de página completa. Se verifica la navegación rápida en cuatro columnas y el límite de altura <=100 px en 390/625/768/1023, ausencia de overflow horizontal, CTA a `/checkout/legado`, límites/claims publicados y footer por encima de la barra fija al final del scroll. Escritorio 1440 conserva navegación principal con Cápsulas del tiempo activa.
+- La corrección CSS de cuatro columnas y la regresión Playwright quedan verificadas; no se observó otro defecto reproducible en el alcance de este hito. Hito 361 queda cerrado con evidencia posterior a la corrección.
+- No se realizaron cambios en Render, despliegues, migraciones ni escrituras remotas. No se creó asset gráfico nuevo porque la intervención era de layout; Canva/Figma quedan para necesidades reales de piezas gráficas. Baseline ponderado global sin cambio: **77,43%**.
