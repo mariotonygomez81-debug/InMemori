@@ -32,6 +32,21 @@ try {
       name: "Un mensaje de hoy. Un recuerdo para el momento indicado."
     });
     await heading.waitFor({ state: "visible" });
+    if (width < 1024) {
+      const quickNav = page.getByRole("navigation", { name: "Navegación rápida" });
+      assert.equal(
+        await quickNav.getByRole("button", { name: "Cápsulas", exact: true }).getAttribute("aria-current"),
+        "page",
+        `Quick navigation announces Cápsulas as the current page at ${width}`
+      );
+    } else {
+      assert.equal(
+        await page.getByRole("navigation", { name: "Navegación principal" })
+          .getByRole("button", { name: "Cápsulas del tiempo", exact: true }).getAttribute("aria-current"),
+        "page",
+        `Desktop navigation announces Cápsulas del tiempo as the current page at ${width}`
+      );
+    }
     await page.getByText("Servicio incluido en Legado", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Escribí lo que querés conservar" }).waitFor();
     await page.getByRole("heading", { name: "Elegí la fecha de apertura" }).waitFor();
