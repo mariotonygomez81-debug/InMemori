@@ -71,11 +71,18 @@ language plpgsql security definer set search_path='' as $$
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   if p_limit is null or p_limit not between 1 and 500 then raise exception 'TIME_CAPSULE_MEDIA_CLEANUP_LIMIT_INVALID'; end if;
+  -- A committed metadata row proves an upload intent became a live attachment.
+  -- Reconcile that intent without deleting the referenced object.
+  delete from public.time_capsule_media_storage_cleanup c
+    using public.time_capsule_media m
+    where c.reason='upload_intent' and m.storage_path=c.storage_path;
+
   return query
   with due as (
     select c.id from public.time_capsule_media_storage_cleanup c
     where c.next_attempt_at<=clock_timestamp()
       and (c.lease_token is null or c.lease_until<=clock_timestamp())
+      and not exists (select 1 from public.time_capsule_media m where m.storage_path=c.storage_path)
     order by c.requested_at,c.id for update skip locked limit p_limit
   )
   update public.time_capsule_media_storage_cleanup c
