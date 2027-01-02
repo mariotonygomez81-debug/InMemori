@@ -1,3 +1,4 @@
+import { isCrossSiteMutation } from "@/lib/security/csrf";
 import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { getRuntimeEnv } from "@/lib/runtime-env";
@@ -9,6 +10,7 @@ import { readReferralCookieValue, REFERRAL_COOKIE_NAME } from "@/lib/referrals";
 import { createMercadoPagoPreference } from "@/lib/payments/mercadopago";
 
 export async function POST(request: Request) {
+  if (isCrossSiteMutation(request)) return NextResponse.json({ error: "Solicitud no autorizada." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   try {
     let body: unknown;
     try { body = await readJsonBodyLimited(request, 32768); } catch (error) { return requestBodyErrorResponse(error) ?? NextResponse.json({ error: "Solicitud inválida." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
