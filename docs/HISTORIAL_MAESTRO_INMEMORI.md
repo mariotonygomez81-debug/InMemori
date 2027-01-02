@@ -11920,3 +11920,38 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 **Baseline global ponderado:** permanece en **77,43%**. La CI verde confirma calidad estática/build y los cambios mejoran robustez y completan partes del ciclo de vida, pero no se acredita todavía una nueva capacidad multimedia de extremo a extremo con almacenamiento real y entrega programada de medios; por eso no se suma progreso ponderado en esta etapa.
 
 Sin cambios ni escrituras en Supabase remoto; sin modificaciones ni despliegue en Render. Documento Mejoras Futuras no modificado.
+
+## Hito 369 — Proyección pública multimedia y validación PostgreSQL (2027-01-02)
+
+**Documentos maestros consultados desde `main`:**
+- `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`
+- `docs/HISTORIAL_MAESTRO_INMEMORI.md`
+- `docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` (consulta; sin modificar)
+- `docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`
+
+**Implementación en código:**
+- Se añadió `supabase/migrations/20270102030000_time_capsule_public_media_projection.sql`. Introduce una referencia pública opaca por cápsula y una vista de medios exclusivamente accesible por `service_role`. La vista aplica liberación vencida, consentimiento público explícito, publicación vigente, memorial público no preliminar y orden Legado pagada/aprobada.
+- Se añadió `GET /api/public/memorials/[slug]/time-capsule-media`: consulta la vista restringida, firma URLs del bucket privado `time-capsule-media` por 60 segundos y no devuelve rutas de Storage. Las respuestas son `no-store`.
+- Se añadió `PublicTimeCapsuleMedia` para renderizar imágenes, vídeo, audio y PDF sin reproducción automática; se integró en la página pública de legado.
+- La lectura pública mantiene fallback a la vista anterior mientras la migración versionada no esté aplicada remotamente.
+- Se añadió `tests/time-capsule-public-media.test.ts` a la suite de pruebas de aplicación.
+- Se añadió el workflow `.github/workflows/time-capsule-media-postgres.yml`, con PostgreSQL 16 efímero, fixture independiente y aplicación de las migraciones 019, 20270102010000, 20270102020000 y 20270102030000.
+- Se amplió `tests/postgres/private-capsule-integration.sql` para comprobar que el scheduler privado no reclama trabajos de canales no verificados y que, en la fixture aislada, un trabajo autorizado obtiene lease y no se reclama dos veces.
+
+**Evidencia CI:**
+- Workflow **#53285036154** — Time capsule multimedia PostgreSQL integration: **SUCCESS**. Resultado SQL: `time_capsule_media_postgres_integration_ok`. Se verificaron creación multimedia sin texto, liberación idempotente basada en reloj PostgreSQL, bloqueo sin consentimiento, proyección pública, separación de privilegios y revocación al retirar publicación.
+- Workflow **#53285078196** — InMemori private time-capsule contracts: **SUCCESS**. Resultado SQL: `private_capsule_postgres_integration_ok`; incluye la comprobación de leases del scheduler privado y contratos de retención/cifrado/limpieza.
+- Workflow **#53285227380** — Anonymous preview, commercial landing and partner portal checks: **SUCCESS**, sobre commit `00e9f7e5905771a2aea4c327bd5ee756a57d595e`. TypeScript estricto, contratos de cápsulas, checkout/pagos, seguridad API privada, cifrado/adjuntos, suite de aplicación, ESLint y build Next.js: SUCCESS.
+- Durante la validación se corrigieron un identificador duplicado en la fixture de scheduler, la compatibilidad de tipos del componente y una aserción de publicación que debía aceptar el fallback del esquema público anterior. Los resultados finales anteriores corresponden a las versiones corregidas.
+
+**Alcance no declarado como operativo:**
+- No se aplicó la migración 20270102030000 ni ninguna otra migración a Supabase remoto. La prueba PostgreSQL utiliza exclusivamente un servicio desechable; no prueba un objeto real en Supabase Storage.
+- Los contratos y pruebas de limpieza verifican el tratamiento de fallos parciales y la conservación/reintento de metadatos, pero no se hizo una prueba E2E contra Storage remoto.
+- La cola privada y su scheduler SQL están verificados; la entrega efectiva de adjuntos a destinatarios continúa deshabilitada. No existe un adaptador oficial de canal verificado y configurado en este entorno. No se habilitaron canales ni se enviaron mensajes reales.
+- La proyección pública está implementada y validada en PostgreSQL desechable; su disponibilidad real depende de aplicar la migración y probar el bucket privado en el entorno autorizado.
+
+**Decisión:** Hito 369 queda cerrado en su alcance de implementación de proyección pública y contratos PostgreSQL/CI. La entrega real a destinatarios permanece bloqueada hasta disponer de un adaptador oficial verificado y su configuración. La validación de Storage real también queda pendiente; no se confunde con el éxito de la fixture PostgreSQL.
+
+**Baseline global ponderado:** permanece en **77,43%**. No se suma porcentaje por una proyección todavía no aplicada en remoto ni por entrega privada sin adaptador operativo. Se recalculará cuando exista evidencia E2E de Storage y entrega autorizada.
+
+Sin escrituras ni migraciones en Supabase remoto; sin cambios ni despliegue en Render. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin modificar.
