@@ -45,6 +45,10 @@ test("Resend sandbox rejects real recipients before any network request", async 
     to: "family@example.com", subject: "Must not send", text: "Blocked",
     idempotencyKey: "time-capsule/real-recipient"
   }), /RESEND_SANDBOX_RECIPIENT_REQUIRED/);
+  await assert.rejects(adapter.send({
+    to: "suppressed+label@resend.dev", subject: "Unsupported label", text: "Blocked",
+    idempotencyKey: "time-capsule/suppressed-label"
+  }), /RESEND_SANDBOX_RECIPIENT_REQUIRED/);
   assert.equal(calls, 0);
 });
 
