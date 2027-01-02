@@ -5492,3 +5492,8 @@ Se corrigieron durante la validación el formato de variables exportadas, el uso
 ### HITO 378 — resiliencia de renovación de enlaces multimedia privados
 
 La renovación de URLs firmadas debe recuperarse de fallos transitorios de red sin requerir que la persona cierre y vuelva a abrir la cápsula. Después de un fallo, reintentar con intervalo de cinco segundos mientras el componente siga montado; al volver a primer plano, cancelar el temporizador anterior y solicitar una renovación inmediata. Las renovaciones simultáneas deben compartir una única solicitud en curso para evitar carreras y tráfico duplicado. La limpieza de temporizadores y listeners al desmontar es obligatoria. La cobertura debe incluir deduplicación, reintento, recuperación al recuperar visibilidad y limpieza; no declarar prueba de navegador real si solo existe contrato automatizado. Baseline de partida del Hito 378: **77,55%**.
+
+
+### HITO 379 — corrección de contrato de regresión y disciplina de cierre CI (2027-01-02)
+
+Una prueba de renovación multimedia no debe exigir una forma antigua del callback cuando el componente ya implementa reintento asíncrono. Las aserciones deben describir el comportamiento observable del código actual sin debilitar cobertura de expiración, reintento, recuperación de visibilidad, deduplicación de solicitudes ni limpieza de recursos. Un fallo de aserción debe investigarse con el log de la ejecución exacta; no se debe etiquetar como defecto de producto sin evidencia. El hito permanece abierto hasta que CI de aplicación confirme TypeScript, suite, ESLint y build. No ejecutar workflows manualmente ni reintentar jobs; esperar la ejecución automática del push. Mantener Supabase remoto sin escrituras/migraciones y Render sin cambios ni despliegues.
