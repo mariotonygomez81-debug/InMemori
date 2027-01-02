@@ -37,12 +37,8 @@ on conflict (id) do update set
   file_size_limit=104857600,
   allowed_mime_types=excluded.allowed_mime_types;
 
--- Storage access is exclusively mediated by authenticated owner APIs using service_role.
-drop policy if exists time_capsule_media_no_client_access on storage.objects;
-create policy time_capsule_media_no_client_access on storage.objects
-  for all to anon,authenticated
-  using (bucket_id <> 'time-capsule-media')
-  with check (bucket_id <> 'time-capsule-media');
+-- No browser-role Storage policy is created for this bucket: access is denied by default.
+-- Owner-scoped server routes use service_role and issue short-lived signed URLs only.
 
 comment on table public.time_capsule_media is
   'Private image, video, audio and PDF attachments for owner-managed time capsules. Access only through owner-checked server routes and short-lived signed URLs.';
