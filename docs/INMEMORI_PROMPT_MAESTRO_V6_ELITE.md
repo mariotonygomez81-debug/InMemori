@@ -5385,3 +5385,11 @@ La inspección de las capturas de viewport mostró que la imagen podía tomarse 
 - Regresión añadida en `tests/time-capsule-private-api.test.ts`: comprueba el orden tombstone → metadato → Storage y la respuesta de limpieza pendiente. La cola y el worker ya existentes proporcionan recuperación de fallos y finalización token-fenced.
 - Commits: `31a1a059ce58184d1aa3c04f320d7909f6c32077` (corrección) y `3292041aad062ef39b75166e5f8944ea7e787881` (regresión). Workflows #53229504037 (private time-capsule contracts) y #53229504052 (application checks) pendientes de cierre; no declarar el hito cerrado hasta SUCCESS y revisar logs si falla.
 - No se aplicaron migraciones ni escrituras remotas de Supabase, no se modificó ni desplegó Render. Mejoras Futuras permanece sin cambios. Baseline ponderado global provisional sin cambio: **77,43%**; esta corrección es robustez/consistencia y no se contabiliza como nueva capacidad funcional hasta evidencia final.
+
+
+## HITO 365 — revisión de recuperación de adjuntos privados (2027-01-02)
+- Verificar el cierre del Hito 364 antes de abrir otro cambio: #53229504037 y #53229504052 finalizaron SUCCESS sobre el commit `3292041aad062ef39b75166e5f8944ea7e787881`, ambos en intento 1.
+- Revisar en main el endpoint de adjuntos, la cola de tombstones, la migración de retención, el worker de limpieza y sus pruebas. Confirmar el orden tombstone → metadato → Storage, ausencia confirmada antes del ACK, lease token-fenced y reintento con backoff.
+- En el alcance revisado no se reproduce un nuevo defecto P0/P1 que justifique modificar código. No introducir cambios especulativos ni interpretar pruebas unitarias/contratos como evidencia de Storage binario remoto.
+- Mantener baseline ponderado global **77,43%**: la etapa cierra una revisión de robustez y CI, sin habilitar una nueva capacidad de usuario final.
+- Sin despliegue ni cambios de Render; sin migraciones ni escrituras en Supabase remoto. Mejoras Futuras permanece intacto y en solo lectura.
