@@ -11739,3 +11739,5 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - No se modificó el gestor de cápsulas ni Supabase remoto; no se ejecutaron migraciones, escrituras de datos, cambios de Render ni despliegue.
 
 **Evidencia/pendientes:** el cambio está comprometido en main; falta observar CI automático del commit y realizar evidencia visual real. Render AutoDeploy sigue OFF y la promoción no se considera publicada en la URL productiva. No se incrementa el porcentaje por código aún no desplegado/validado visualmente; baseline ponderado se conserva en **77,43%**.
+
+- Addendum Hito 359: se incorporó también «Cápsulas» a la navegación rápida inferior móvil en commit `f74cb745010b40ddcb1840a0d7b45b334b7ef45b`. Los workflows de landing iniciados para el commit principal `ab79ce7dba4ae8b3e8946efdd622fc98bfbb7a68` estaban IN_PROGRESS en la última consulta; la validación del commit posterior y la evidencia visual quedan pendientes.
