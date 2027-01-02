@@ -12139,3 +12139,27 @@ El cierre inicial del Hito 373 dejó 77,43% como baseline provisional mientras t
 | **Total** | **100%** |  | **77,480% = 77,48%** |
 
 **Nuevo baseline global ponderado: 77,48%** (desde 77,43%; +0,05 puntos globales). El incremento representa evidencia real de integración Storage y ciclo multimedia local; no equivale a despliegue productivo, bucket remoto validado ni entrega privada de email. Resend permanece en contrato sandbox con transporte simulado, sin llamada al proveedor, y los canales siguen bloqueados. Esta matriz conserva los pesos históricos; no se alteran retrospectivamente.
+
+
+## HITO 374 — Worker supervisado para limpieza durable de multimedia de cápsulas (2027-01-02)
+
+**Alcance implementado en `main`:**
+- Nuevo `workers/time_capsule_media_cleanup_worker.py`: worker con heartbeat independiente, ciclo de limpieza acotado (100 registros), polling configurable y cierre ordenado.
+- Fail-closed: requiere simultáneamente `INMEMORI_TIME_CAPSULE_MEDIA_STORAGE_READY=true` y `INMEMORI_TIME_CAPSULE_MEDIA_CLEANUP_ENABLED=true`; con la compuerta cerrada no crea cliente Supabase ni realiza I/O de base de datos o Storage.
+- `workers/worker_supervisor.py`: registra el worker `time-capsule-media-cleanup`, heartbeat stale configurable y reinicio independiente.
+- `workers/tests/test_time_capsule_media_cleanup_worker.py`: pruebas de ambas banderas, cero I/O con compuerta cerrada y ejecución de un lote cuando está abierta.
+- `workers/tests/test_worker_supervisor.py`: incluye el nuevo worker en la cobertura de reinicio independiente.
+- `.github/workflows/docker-runtime-contract.yml`: incluye el worker y sus pruebas en el contrato estático de runtime.
+- Auditoría de inventario detectó que la ruta existente `/api/public/memorials/[slug]/time-capsule-media` faltaba en ambas matrices de seguridad. Se añadió su contrato de proyección pública con consentimiento/liberación, path no controlable por cliente y URL firmada de 60 segundos a `docs/API_SECURITY_MATRIX_HITO_036.md` y `docs/API_SECURITY_MATRIX_HITO036.md`.
+
+**Commits:** `6cb365d06e59a8c311abd071f916b278caefa7c2` (worker); `fd01def94a14a55c3c3e9d2bd7cd690c4f6886cf` (supervisor); `a3ba0fbbf74c766398be626a412fed598e266fee` (tests de supervisor); `315770fb7b69a165be4e783140900f5ef8c1f080` (test de compuerta); `e11f5a3a83ae9a9a2eddaf3eb8b69bfef62f3a17` (workflow); `4b8cf51b0ccaabd472fafb744d3c4a2e1db129bc` y `1cf5f8c886ca1d1483f71336481556f3d92bdcc2` (matrices de seguridad).
+
+**CI observado:**
+- Worker supervisor unit tests #53293239502: **SUCCESS**; el job también compiló los módulos worker.
+- Docker runtime contract #53293258879 y #53293313764: **FAILURE** por una fila ausente en la segunda matriz histórica `API_SECURITY_MATRIX_HITO036.md`; la primera corrección había actualizado únicamente `API_SECURITY_MATRIX_HITO_036.md`.
+- Se corrigió también la matriz histórica. Workflow de verificación posterior #53293385129: **IN_PROGRESS** al registrar esta nota. No declarar el hito cerrado hasta resultado terminal SUCCESS y revisar el smoke de contenedor.
+- Los smoke de contenedor #53293239537 y #53293252093 siguen en ejecución en los commits intermedios; revisar sus resultados y no atribuirlos al commit final si no coinciden con su SHA.
+
+**Límites operativos:** compuerta no habilitada; no se consultó ni modificó Supabase remoto, no se aplicaron migraciones ni se realizaron operaciones Storage remotas. Sin cambios ni despliegue de Render. Los pushes activaron workflows automáticos de GitHub; no se despacharon, reintentaron ni cancelaron workflows manualmente. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto y en solo lectura.
+
+**Baseline ponderado global provisional:** **77,48%**, sin incremento hasta confirmar CI final y una ejecución verificable del worker contra el entorno autorizado. La integración supervisada y fail-closed está implementada, pero el proceso de limpieza no está habilitado en producción.
