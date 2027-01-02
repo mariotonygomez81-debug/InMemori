@@ -53,6 +53,32 @@ try {
     assert.equal(layout.overflow, false, `Capsule page must not overflow at ${width}`);
     assert.equal(layout.headingVisible, true);
 
+    if (width <= 1023) {
+      const navLayout = await page.evaluate(() => {
+        const nav = document.querySelector(".inmemori-public-bottom-nav");
+        if (!nav) return null;
+        const style = getComputedStyle(nav);
+        return {
+          columns: style.gridTemplateColumns.split(" ").length,
+          height: nav.getBoundingClientRect().height
+        };
+      });
+      assert.ok(navLayout, `Mobile quick navigation exists at ${width}`);
+      assert.equal(navLayout.columns, 4, `All four quick links stay on one row at ${width}`);
+      assert.ok(navLayout.height <= 100, `Quick navigation does not become a tall overlay at ${width}`);
+
+      await page.screenshot({
+        path: `visual-results/time-capsules-viewport-${width}.png`
+      });
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      const footerVisibility = await page.evaluate(() => {
+        const footer = document.querySelector("footer")?.getBoundingClientRect();
+        const nav = document.querySelector(".inmemori-public-bottom-nav")?.getBoundingClientRect();
+        return Boolean(footer && nav && footer.bottom <= nav.top + 1);
+      });
+      assert.equal(footerVisibility, true, `Footer remains above the fixed navigation at ${width}`);
+    }
+
     await page.screenshot({
       path: `visual-results/time-capsules-${width}.png`,
       fullPage: true
