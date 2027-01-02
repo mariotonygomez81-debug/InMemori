@@ -51,10 +51,11 @@ export function createResendSandboxAdapter(options: {
         if (item.content.byteLength > MAX_ATTACHMENT_BYTES) throw new Error("RESEND_ATTACHMENT_TOO_LARGE");
         return {
           filename: item.filename,
-          content: Buffer.from(item.content).toString("base64"),
-          ...(item.contentType ? { contentType: item.contentType } : {})
+          content: Buffer.from(item.content).toString("base64")
         };
       });
+      const encodedAttachmentBytes = attachments.reduce((total, item) => total + Buffer.byteLength(item.content, "utf8"), 0);
+      if (encodedAttachmentBytes > MAX_ATTACHMENT_BYTES) throw new Error("RESEND_ATTACHMENTS_TOO_LARGE");
 
       const response = await request("https://api.resend.com/emails", {
         method: "POST",
