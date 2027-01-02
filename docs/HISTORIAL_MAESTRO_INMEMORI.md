@@ -11753,3 +11753,16 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - CI nuevo en curso al cierre de esta nota: Public navigation and visual contrast #53222663181 sobre 1c656ca; Anonymous preview, commercial landing and partner portal checks #53222659657 sobre e34ed4ca; otro Public navigation #53222659532 en cola sobre e34ed4ca. No declarar estas ejecuciones verdes todavía.
 - No se detectó defecto funcional de la UI existente; el defecto demostrado fue cobertura insuficiente de evidencia. No se cambia la interfaz comercial, el checkout ni la lógica de cápsulas.
 - Render permanece sin cambios ni despliegue. Baseline global ponderado se conserva en **77,43%** hasta CI verde e inspección de capturas responsive específicas.
+
+
+## HITO 361 — revisión de capturas y ajuste de navegación móvil (2027-01-02)
+
+- Se releen los cuatro documentos maestros desde main; PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece intacto y en solo lectura.
+- CI solicitado de Hito 360: #53222663181 Public navigation and visual contrast SUCCESS; #53222659657 Anonymous preview, commercial landing and partner portal checks SUCCESS.
+- Se descargó el artefacto public-visual #18434692152 (52 PNG, 30.184.956 bytes) y se inspeccionaron capturas de Inicio y Cápsulas del Tiempo a 390, 625, 768, 1023 y 1440 px.
+- Hallazgo: en los tamaños <=1023 px, la navegación rápida fija tenía cuatro elementos y una grilla de tres columnas. El cuarto elemento se partía a una segunda fila, elevando la altura de la barra y tapando una porción excesiva del contenido visible. No era un fallo del checkout ni del contenido comercial.
+- Corrección en src/app/globals.css: cuatro columnas para la barra pública responsive (commit b847aac80241eae049848bae321fbf3ab630d366).
+- Regresión añadida en tests/visual/time-capsules.mjs: cuatro columnas, altura <=100 px, capturas viewport y comprobación de que el footer queda por encima de la barra al final del scroll (commit fc08e90eee23720d9e7f3b859742d2588551ec9e).
+- Workflows disparados tras la corrección: #53223775166 Public navigation and visual contrast y #53223775186 Anonymous preview, commercial landing and partner portal checks; ambos IN_PROGRESS al momento de esta actualización. El artefacto final de la corrección todavía no está disponible para inspección.
+- No se identificó otra falla demostrada en jerarquía, legibilidad, CTA a /checkout/legado o claims comerciales. No se agregó una pieza gráfica nueva: la corrección necesaria era de navegación/layout; se conserva el lenguaje editorial InMemori ya aplicado.
+- Render sin cambios ni despliegue. Baseline global ponderado se conserva en **77,43%** hasta completar CI y la evidencia posterior a la corrección.
