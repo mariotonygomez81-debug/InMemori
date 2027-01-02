@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { readRequestBytesLimited } from "@/lib/security/request-body-limit";
+import { readJsonBodyLimited, readRequestBytesLimited, requestBodyErrorResponse } from "@/lib/security/request-body-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -132,10 +132,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   if (!uuid.safeParse(id).success || !uuid.safeParse(capsuleId).success) return json({ error: "Identificador inválido." }, 400);
   let body: unknown;
   try {
-    const { readJsonBodyLimited, requestBodyErrorResponse } = await import("@/lib/security/request-body-limit");
     body = await readJsonBodyLimited(request, 4096);
   } catch (error) {
-    const { requestBodyErrorResponse } = await import("@/lib/security/request-body-limit");
     return requestBodyErrorResponse(error) ?? json({ error: "JSON inválido." }, 400);
   }
   const parsed = z.object({ attachmentId: uuid }).strict().safeParse(body);
