@@ -5365,3 +5365,7 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - Se amplía `tests/visual/time-capsules.mjs` para comprobar que, tras navegar a Cápsulas del Tiempo, el botón «Cápsulas» anuncia `aria-current="page"` en móvil/tablet y «Cápsulas del tiempo» lo anuncia en escritorio. La prueba se ejecuta en los cinco anchos existentes: 390, 625, 768, 1023 y 1440 px.
 - La aserción es cobertura de regresión accesible, no una nueva capacidad funcional; baseline ponderado global permanece **77,43%** hasta CI SUCCESS.
 - No desplegar Render ni modificar Supabase remoto. Mejoras Futuras permanece solo lectura. Usar Canva/Figma solo si aparece una necesidad real de asset visual, no para sustituir una validación de semántica accesible.
+
+
+### Hito 363 — estabilización de captura del estado activo
+La inspección de las capturas de viewport mostró que la imagen podía tomarse durante la transición CSS de 160 ms, aunque la aserción semántica ya hubiera pasado. Se añadió espera explícita a que el botón activo alcance el color de estado seleccionado y se verifica que Inicio no conserve `aria-current` en la pantalla Cápsulas. Commit: `b3a12fa6c925d493e4df3207a20cfb1c021ffd84`. CI y nuevo artefacto pendientes; no cerrar hasta inspeccionarlos. Baseline 77,43%.
