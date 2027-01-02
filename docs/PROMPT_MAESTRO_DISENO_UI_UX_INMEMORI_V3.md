@@ -2524,3 +2524,9 @@ La captura responsive debe esperar a que termine la transición CSS del botón d
 - No se modificó la interfaz: el hito revisó el flujo backend de recuperación de adjuntos privados y no acreditó una nueva capacidad visible para usuarios.
 - No incorporar CTA, precio, estados de entrega ni promesas de disponibilidad de Storage remoto a partir de pruebas locales/CI.
 - Mantener baseline UI y global ponderado **77,43%**. Cualquier futura ampliación de UI requiere contrato remoto habilitado y evidencia real del recorrido de usuario.
+
+
+### HITO 366 — seguridad de operaciones de checkout
+- Los flujos de checkout y reclamación autenticados deben aplicar la guardia CSRF compartida antes de ejecutar efectos secundarios. La validación visual no sustituye las pruebas de origen.
+- Se incorpora cobertura de regresión automatizada para cuatro endpoints de pago/reclamación. No hay cambios visuales ni assets necesarios: el ajuste es de seguridad de API.
+- Mantener baseline UI/global **77,43%**. No anunciar pagos ni operaciones remotas como operativas por el mero hecho de que sus contratos locales pasen CI.
