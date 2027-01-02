@@ -68,3 +68,12 @@ test("public media refresh retries transient failures and isolates requests by m
   assert.match(component, /void refresh\(\)\.then\(renewed =>/);
   assert.match(component, /if \(refreshInFlight\.current === request\) refreshInFlight\.current = null/);
 });
+
+
+test("public media retries an initial load failure and recovers when the tab becomes visible", () => {
+  assert.match(component, /else if \(error\)\s*\{\s*schedule\(5\);\s*\}/);
+  assert.match(component, /\[attachments, error, refresh\]/);
+  assert.match(component, /document\.addEventListener\("visibilitychange", onVisible\)/);
+  assert.match(component, /void refresh\(\)\.then\(renewed =>/);
+  assert.match(component, /if \(!disposed && !renewed\) schedule\(5\)/);
+});
