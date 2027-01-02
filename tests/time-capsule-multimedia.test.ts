@@ -61,3 +61,20 @@ test("multimedia uploads enforce aggregate quotas and middleware body-size excep
   assert.match(middleware, /isTimeCapsuleMediaUpload/);
   assert.match(middleware, /100 \* 1024 \* 1024 : isMemorialAudioUpload/);
 });
+
+
+test("owners can delete only their own locked-capsule media and Storage failure is retryable", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/[capsuleId]/attachments/route.ts", "utf8");
+  const deletion = api.split("export async function DELETE")[1] ?? "";
+  assert.ok(deletion.length > 0);
+  assert.match(deletion, /ownerContext\(id, capsuleId\)/);
+  assert.match(deletion, /eq\("owner_id", ctx\.user\.id\)/);
+  assert.match(deletion, /storage\.from\("time-capsule-media"\)\.remove\(\[item\.storage_path\]\)/);
+  assert.ok(deletion.indexOf('storage.from("time-capsule-media").remove([item.storage_path])') < deletion.indexOf('from("time_capsule_media").delete()'));
+  assert.match(deletion, /if \(storageError\) return json\(\{ error:/);
+  const media = readFileSync("src/components/memorials/TimeCapsuleMedia.tsx", "utf8");
+  assert.match(media, /method: "DELETE"/);
+  assert.match(media, /attachmentId: item\.id/);
+  assert.match(media, /Eliminar/);
+  assert.match(media, /setItems\(current => current\.filter/);
+});
