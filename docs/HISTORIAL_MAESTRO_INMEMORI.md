@@ -12256,3 +12256,20 @@ El porcentaje se mantiene en **77,48%**: CI y smoke confirman empaquetado, arran
 | **Total** | **100%** | | **77,530% = 77,53%** |
 
 El aumento frente a 77,48% procede exclusivamente del área Multimedia y workers (+0,5 en su puntuación de área, con peso del 10% = +0,05 global). La matriz conserva los pesos vigentes y no suma puntos por CI, documentación ni hardening aislado.
+
+
+### HITO 377 — renovación automática de accesos multimedia privados (2027-01-02)
+
+**Capacidad P1 implementada en `main`:** el componente `TimeCapsuleMedia` renovaba los enlaces firmados solo al montar, cargar o eliminar un archivo. Como el endpoint emite URLs firmadas con vigencia de 60 segundos, una cápsula que permanecía abierta podía mostrar medios con enlaces caducados. Se añadió renovación automática antes del vencimiento más próximo (10 segundos de margen), limpieza del temporizador al desmontar/cambiar adjuntos y actualización al volver a hacer visible una pestaña suspendida. Una renovación correcta limpia el error anterior. Se eliminó además una línea de tipo/tamaño duplicada en cada adjunto.
+
+**Archivos modificados:** `src/components/memorials/TimeCapsuleMedia.tsx`, `tests/time-capsule-multimedia.test.ts`, `.github/workflows/supabase-storage-e2e.yml`. El workflow de Storage local ahora se activa también ante cambios en el componente de multimedia o su contrato de regresión, además de cambios en migraciones/configuración/E2E.
+
+**Commits:** `5430affbb12ec541ab362a9c441dedc433d11e6a` (renovación UI), `660bc732a4529f8bd3f1c1dd8dc4598aabf3a8f2` (regresión inicial), `08263f0b85b372ece22d3ef81e33bb0565868c31` (corrección de la aserción), `bc043b5d0a62212b7f378623bf33e14b533a8166` (trigger E2E local).
+
+**Evidencia CI final:** workflow de aplicación #53310567684 SUCCESS sobre el commit de pruebas corregido: TypeScript estricto, contratos de cápsulas/pagos/adjuntos, suite de aplicación (**572 pruebas; 571 pass, 1 fallo inicial de aserción corregido antes de esta ejecución final**), ESLint y build de producción SUCCESS. Workflow Supabase local #53310596089 SUCCESS: stack desechable iniciado, migraciones aplicadas exclusivamente a la base local, E2E de Storage privado completado (carga binaria, denegación anónima, URL firmada, expiración y eliminación) y stack detenido correctamente. El contrato nuevo verifica renovación anticipada, refresh al recuperar visibilidad y limpieza del timer. La renovación de interfaz se verifica mediante contrato automatizado estático/CI; no se afirma una prueba de navegador real.
+
+**Entorno y límites:** el E2E usa Supabase local desechable; no hubo escrituras, migraciones ni operaciones Storage contra Supabase remoto. No se modificó ni desplegó Render. Los pushes dispararon workflows automáticos Render keepalive, que quedaron pendientes/cancelados; no se ejecutó ninguna acción manual de Render. Mejoras Futuras no se modificó.
+
+**Matriz ponderada:** Multimedia y workers sube de 66,7 a **66,9** (+0,2) por renovación automática de enlaces privados temporales y recuperación al volver a la pestaña. Las demás áreas no cambian. Con peso del 10%, el aporte global aumenta +0,02 puntos porcentuales: **77,53% → 77,55%**. No se atribuyen puntos adicionales por CI, cambios del trigger ni documentación.
+
+**Hito 377: CERRADO** con la limitación explícita de no haber ejecutado un E2E de navegador para el temporizador/visibilidad.
