@@ -287,23 +287,23 @@ declare
   claimed_count integer;
   lease uuid;
 begin
-  insert into auth.users(id) values ('10000000-0000-4000-8000-000000000004');
+  insert into auth.users(id) values ('10000000-0000-4000-8000-000000000005');
   insert into public.memorials(id,user_id) values
-    ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000004');
+    ('20000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000005');
   insert into public.time_capsules(id,owner_id,memorial_id) values
-    ('30000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000004');
+    ('30000000-0000-4000-8000-000000000005','10000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000005');
 
   purchase_id:=(public.reserve_time_capsule_delivery_purchase(
-    '30000000-0000-4000-8000-000000000004',
-    '10000000-0000-4000-8000-000000000004',
-    '40000000-0000-4000-8000-000000000004')->>'id')::uuid;
+    '30000000-0000-4000-8000-000000000005',
+    '10000000-0000-4000-8000-000000000005',
+    '40000000-0000-4000-8000-000000000005')->>'id')::uuid;
   perform public.apply_verified_time_capsule_delivery_payment(
     purchase_id,'987654329','approved',1000,'ARS',repeat('9',64));
 
   insert into public.time_capsule_delivery_recipients(
     purchase_id,owner_id,channel,destination_ciphertext,destination_fingerprint,consent_confirmed_at
   ) values(
-    purchase_id,'10000000-0000-4000-8000-000000000004',
+    purchase_id,'10000000-0000-4000-8000-000000000005',
     'email',decode('010203','hex'),repeat('8',64),now()
   ) returning id into recipient_id;
 
