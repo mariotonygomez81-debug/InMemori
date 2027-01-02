@@ -11774,3 +11774,12 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - Resultado: la barra fija presenta cuatro destinos en una sola fila; Playwright confirma cuatro columnas y altura <=100 px en los cuatro tamaños <=1023, sin overflow horizontal, y que el footer queda por encima de la barra al final del scroll. El recorrido verifica menú móvil/navegación desktop, contenido, CTA `/checkout/legado`, límite de 10 cápsulas y 5.000 caracteres, y ausencia de adjuntos/canales externos en el servicio tradicional.
 - No se identificó otro defecto reproducible dentro del alcance. Se cierra Hito 361, cuya corrección de layout queda validada por CI y evidencia visual posterior. No se modifica Render ni se despliega; no hubo cambios de Supabase remoto. No se añade asset gráfico y no se necesita Canva/Figma para una corrección estructural.
 - Baseline ponderado global permanece **77,43%**: la evidencia cierra una corrección responsive y una regresión, pero no incorpora una nueva capacidad funcional de usuario final que justifique aumentar el porcentaje.
+
+
+## HITO 363 — verificación de estado activo accesible (2027-01-02)
+- Se releen los cuatro documentos maestros desde `main`; Mejoras Futuras se mantiene intacto y en solo lectura.
+- La revisión de `src/components/marketing/ModernLandingShell.tsx` confirma que ambos menús públicos ya establecen `aria-current="page"` para el destino activo; no se modifica el componente porque no hay defecto demostrado.
+- Se amplía `tests/visual/time-capsules.mjs` con aserciones explícitas del estado activo de Cápsulas del Tiempo en navegación rápida móvil/tablet y navegación principal de escritorio, conservando los cinco viewports (390, 625, 768, 1023 y 1440 px). Commit: `700ed70329581b974b1dc7a90d5c5253a4638e78`.
+- La prueba visual/Playwright y su artefacto posterior quedan pendientes de CI automático; no se declara el Hito 363 cerrado antes de verificar el run y sus capturas.
+- No se modificó Render, no se desplegó y no hubo escrituras ni migraciones remotas de Supabase. No se creó asset gráfico: la tarea es semántica/accesibilidad y cobertura de regresión.
+- Baseline ponderado global sin cambio: **77,43%**.
