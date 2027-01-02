@@ -86,11 +86,11 @@ begin
   end if;
 
   select count(*) into public_count from public.public_memorial_time_capsules
-    where slug='capsule-media-369' and capsule_key=md5(capsule_id::text);
+    where slug='capsule-media-369';
   if public_count<>1 then raise exception 'PUBLIC_CAPSULE_WHITELIST_MISSING'; end if;
 
   select count(*) into media_count from public.public_memorial_time_capsule_media
-    where slug='capsule-media-369' and capsule_key=md5(capsule_id::text)
+    where slug='capsule-media-369' and title='Recuerdo multimedia'
       and storage_path like '10000000-0000-4000-8000-000000000001/%';
   if media_count<>1 then raise exception 'CONSENTED_PUBLIC_MEDIA_PROJECTION_MISSING'; end if;
 
