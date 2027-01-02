@@ -24,8 +24,7 @@ create table if not exists public.time_capsule_media_storage_cleanup (
   )
 );
 create index if not exists time_capsule_media_cleanup_due_idx
-  on public.time_capsule_media_storage_cleanup(next_attempt_at,requested_at,id)
-  where lease_token is null or lease_until <= clock_timestamp();
+  on public.time_capsule_media_storage_cleanup(next_attempt_at,requested_at,id);
 
 alter table public.time_capsule_media_storage_cleanup enable row level security;
 revoke all on public.time_capsule_media_storage_cleanup from public,anon,authenticated;
