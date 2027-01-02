@@ -1161,7 +1161,7 @@ button, input, textarea, select { font: inherit; }
   .inmemori-content { padding-bottom: 7.25rem !important; }
   .inmemori-public-bottom-nav {
     position: fixed; z-index: 45; right: 0; bottom: 0; left: 0;
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem;
     padding: .45rem max(.75rem, env(safe-area-inset-right)) max(.45rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
     border-top: 1px solid rgb(74 93 78 / 18%); background: rgb(250 248 245 / 96%);
     box-shadow: 0 -12px 34px -28px rgb(23 43 41 / 55%); backdrop-filter: blur(18px);
