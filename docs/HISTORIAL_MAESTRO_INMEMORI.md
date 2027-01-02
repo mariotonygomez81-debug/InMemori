@@ -11856,3 +11856,9 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 
 - Addendum documental: `docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md` incorpora criterios accesibles para el selector y la presentación multimedia (imagen, audio, vídeo y PDF), sin autoplay ni exposición de URLs privadas; commit `42d5ba0`. Se mantienen los adjuntos privados separados del consentimiento de publicación/entrega.
 - CI #53236503396 sobre `0c7508457b11b8fe14e6db2ce7e381be4eebd179`: TypeScript, contratos de cápsulas pagadas, API privada, pruebas binarias/criptográficas y Support Center SUCCESS; suite de aplicación en curso, ESLint y build aún pendientes al registrar.
+
+
+#### Addendum CI — actualización de inventario de 72 rutas
+
+- La ejecución #53236503396 confirmó TypeScript y contratos específicos de cápsulas, cifrado/adjuntos privados y Support Center SUCCESS, pero la suite amplia detectó dos aserciones de inventario histórico todavía fijadas en 71: `tests/admin-console.test.ts` y `tests/notifications.test.ts`. Se actualizó el conteo esperado a 72 en esos contratos (commits `97f0484`, `b6c0a25`); no se alteraron los tests funcionales ni se redujo cobertura.
+- El nuevo workflow automático #53236634629 sobre `97f0484` estaba QUEUED al último registro. Falta observar el run que incluya también `b6c0a25`; no se ejecutó retry manual. Hito 367 sigue abierto hasta suite completa, ESLint, build y validación de migración.
