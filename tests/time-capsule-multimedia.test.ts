@@ -101,6 +101,6 @@ test("private media links renew before expiry and when a suspended tab becomes v
   assert.match(media, /document\.visibilityState === "visible"/);
   assert.match(media, /document\.addEventListener\("visibilitychange", onVisible\)/);
   assert.match(media, /window\.clearTimeout\(timeout\)/);
-  assert.match(media, /setError\(" "\)/);
+  assert.match(media, /setError\(""\)/);
   assert.doesNotMatch(media, /item\.mime_type \u00b7 \{sizeLabel\(item\.byte_size\)\}.*item\.mime_type/);
 });
