@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type MediaItem = {
   id: string;
@@ -25,17 +25,29 @@ export default function TimeCapsuleMedia({
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
+  const refreshInFlight = useRef<Promise<boolean> | null>(null);
 
   const endpoint = `/api/memorials/${memorialId}/time-capsules/${capsuleId}/attachments`;
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<boolean> => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const pending = (async () => {
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "No se pudieron cargar los archivos.");
+        setError("");
+        setItems(Array.isArray(data.attachments) ? data.attachments : []);
+        return true;
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "No se pudieron cargar los archivos.");
+        return false;
+      }
+    })();
+    refreshInFlight.current = pending;
     try {
-      const response = await fetch(endpoint, { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "No se pudieron cargar los archivos.");
-      setError("");
-      setItems(Array.isArray(data.attachments) ? data.attachments : []);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron cargar los archivos.");
+      return await pending;
+    } finally {
+      if (refreshInFlight.current === pending) refreshInFlight.current = null;
     }
   }, [endpoint]);
 
@@ -46,13 +58,26 @@ export default function TimeCapsuleMedia({
   useEffect(() => {
     if (items.length === 0) return;
     const nextExpiry = Math.min(...items.map(item => Math.max(1, item.expires_in_seconds)));
-    const timeout = window.setTimeout(() => { void refresh(); }, Math.max(5, nextExpiry - 10) * 1000);
+    let timeout: number | undefined;
+    let disposed = false;
+    const schedule = (delaySeconds: number) => {
+      timeout = window.setTimeout(async () => {
+        const renewed = await refresh();
+        if (!disposed && !renewed) schedule(5);
+      }, Math.max(1, delaySeconds) * 1000);
+    };
+    schedule(Math.max(5, nextExpiry - 10));
     const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState !== "visible") return;
+      if (timeout !== undefined) window.clearTimeout(timeout);
+      void refresh().then(renewed => {
+        if (!disposed && !renewed) schedule(5);
+      });
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
-      window.clearTimeout(timeout);
+      disposed = true;
+      if (timeout !== undefined) window.clearTimeout(timeout);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [items, refresh]);
