@@ -2530,3 +2530,9 @@ La captura responsive debe esperar a que termine la transición CSS del botón d
 - Los flujos de checkout y reclamación autenticados deben aplicar la guardia CSRF compartida antes de ejecutar efectos secundarios. La validación visual no sustituye las pruebas de origen.
 - Se incorpora cobertura de regresión automatizada para cuatro endpoints de pago/reclamación. No hay cambios visuales ni assets necesarios: el ajuste es de seguridad de API.
 - Mantener baseline UI/global **77,43%**. No anunciar pagos ni operaciones remotas como operativas por el mero hecho de que sus contratos locales pasen CI.
+
+
+### Cierre Hito 366 — protección de flujos autenticados
+- La corrección de seguridad fue validada por CI de aplicación verde, incluyendo typecheck, suite de pruebas, ESLint y build de producción. No hay cambios visuales ni assets que producir.
+- El guard CSRF se aplica antes de la lógica de checkout y reclamación. La regresión automatizada queda integrada en la suite de aplicación.
+- Baseline UI/global **77,43%**: no sumar puntos por hardening sin nueva capacidad funcional de usuario. No declarar pagos/servicios remotos como operativos por pruebas de contrato locales.
