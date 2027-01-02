@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, LayoutDashboard, Heart, Sparkles, CreditCard, Handshake,
-  Menu, X, ShieldCheck, QrCode, MapPin, LogIn, UserPlus
+  Menu, X, ShieldCheck, QrCode, MapPin, LogIn, UserPlus, CalendarClock, LockKeyhole, PenLine
 } from "lucide-react";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import { FreePreviewForm } from "@/components/memorials/FreePreviewForm";
@@ -12,12 +12,13 @@ import { QrScanDemo } from "@/components/marketing/QrScanDemo";
 import { ReferralCapture } from "@/components/marketing/ReferralCapture";
 import type { CommercialCatalogPlan } from "@/lib/commercial-catalog";
 
-type Section = "inicio" | "crear" | "experiencia" | "planes" | "aliados";
+type Section = "inicio" | "crear" | "experiencia" | "capsulas" | "planes" | "aliados";
 
 const navItems = [
   { id: "inicio" as const, label: "Inicio", icon: LayoutDashboard },
   { id: "crear" as const, label: "Crear homenaje", icon: Heart },
   { id: "experiencia" as const, label: "Cómo funciona", icon: Sparkles },
+  { id: "capsulas" as const, label: "Cápsulas del tiempo", icon: CalendarClock },
   { id: "planes" as const, label: "Planes", icon: CreditCard },
   { id: "aliados" as const, label: "Aliados", icon: Handshake },
 ];
@@ -189,6 +190,34 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
                 </div>
               </section>
 
+              <section aria-labelledby="inmemori-time-capsules-home" className="relative isolate overflow-hidden rounded-[1.8rem] bg-[#172B29] text-[#FAF9F6]">
+                <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 -z-10 h-72 w-72 rounded-full border border-[#D9B88A]/20" />
+                <div aria-hidden="true" className="pointer-events-none absolute -right-4 -top-8 -z-10 h-48 w-48 rounded-full border border-[#D9B88A]/15" />
+                <div className="grid gap-8 p-7 sm:p-10 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:p-12">
+                  <div className="max-w-2xl">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-[#D9B88A]/30 bg-[#D9B88A]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.2em] text-[#E8CDA7]"><CalendarClock size={14}/> Un beneficio del plan Legado</span>
+                    <h2 id="inmemori-time-capsules-home" className="mt-5 font-display text-3xl font-medium leading-tight tracking-[-.03em] sm:text-4xl lg:text-5xl">Hay palabras que merecen <em className="text-[#D9B88A]">esperar el momento indicado.</em></h2>
+                    <p className="mt-4 max-w-xl text-sm leading-7 text-[#E5E7E2] sm:text-base">Creá una Cápsula del Tiempo: escribí un mensaje hoy, elegí cuándo podrá abrirse y conservá esas palabras para una fecha especial del futuro.</p>
+                    <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                      <button type="button" onClick={() => navigate("capsulas")} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#D9B88A] px-6 py-3 text-sm font-bold text-[#172B29] transition hover:bg-[#E8CDA7] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9B88A]">Descubrir las cápsulas <ArrowRight className="ml-2" size={16}/></button>
+                      <button type="button" onClick={() => navigate("planes")} className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">Ver plan Legado</button>
+                    </div>
+                    <p className="mt-5 text-xs text-[#C7D0C8]">Incluida en Legado · Hasta 10 cápsulas por homenaje · Creación y gestión desde tu espacio.</p>
+                  </div>
+                  <div className="mx-auto w-full max-w-md">
+                    <div className="rounded-[1.6rem] border border-[#D9B88A]/25 bg-[#F7F1E7] p-5 text-[#263A34] shadow-2xl shadow-black/20 sm:p-7">
+                      <div className="flex items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.2em] text-[#805438]">Un mensaje para después</span><LockKeyhole size={20} className="text-[#805438]"/></div>
+                      <div className="mt-6 rounded-xl border border-[#D8CDBD] bg-white p-5">
+                        <PenLine size={22} className="text-[#805438]"/>
+                        <p className="mt-4 font-display text-xl leading-snug">“Hay cosas que quiero que sepas cuando llegue ese día…”</p>
+                        <p className="mt-4 text-xs text-[#68736B]">Tu mensaje · En privado hasta su apertura</p>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between rounded-xl bg-[#E8E1D5] px-4 py-3 text-xs"><span className="inline-flex items-center gap-2 font-semibold"><CalendarClock size={15}/> Fecha elegida</span><span className="font-bold text-[#805438]">Tu momento</span></div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
               <div className="grid overflow-hidden rounded-[1.8rem] bg-[#E8E1D5] md:grid-cols-[1.1fr_.9fr]">
                 <div className="p-7 sm:p-10">
                   <p className="text-[10px] font-bold uppercase tracking-[.24em] text-[#805438]">Tecnología con propósito</p>
@@ -216,11 +245,36 @@ export function ModernLandingShell({ plans }: { plans: CommercialCatalogPlan[] }
               <div className="rounded-2xl bg-slate-950 p-7 text-white sm:p-9"><h3 className="font-display text-2xl font-semibold">Empezá por una vista previa.</h3><p className="mt-2 text-sm text-white/60">No necesitás contratar un plan para explorar el primer borrador.</p><button onClick={()=>navigate("crear")} className="mt-5 inline-flex items-center rounded-xl bg-[#D9B88A] px-5 py-3 text-sm font-bold text-slate-950">Crear gratis <ArrowRight className="ml-2" size={16}/></button></div>
             </section>}
 
+            {active === "capsulas" && <section className="space-y-7">
+              <div className="relative isolate overflow-hidden rounded-[2rem] bg-[#172B29] p-7 text-white sm:p-10 lg:p-12">
+                <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 -z-10 h-72 w-72 rounded-full border border-[#D9B88A]/20"/>
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#D9B88A]/30 bg-[#D9B88A]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.2em] text-[#E8CDA7]"><CalendarClock size={14}/> Servicio incluido en Legado</span>
+                <h2 className="mt-5 max-w-3xl font-display text-3xl font-medium leading-tight sm:text-5xl">Un mensaje de hoy. Un recuerdo para el momento indicado.</h2>
+                <p className="mt-4 max-w-2xl text-sm leading-7 text-[#E5E7E2] sm:text-base">Las Cápsulas del Tiempo te permiten guardar palabras en privado y programar su fecha de apertura. Una forma de dejar un mensaje para una celebración, un aniversario o un día que todavía no llegó.</p>
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                  <button type="button" onClick={() => navigate("planes")} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#D9B88A] px-6 py-3 text-sm font-bold text-[#172B29]">Contratar plan Legado <ArrowRight className="ml-2" size={16}/></button>
+                  <button type="button" onClick={() => navigate("crear")} className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">Crear una vista previa gratis</button>
+                </div>
+              </div>
+              <div className="grid gap-4 md:grid-cols-3">
+                <article className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F1E7D8] text-[#805438]"><PenLine size={22}/></span><h3 className="mt-4 font-display text-xl font-semibold">Escribí lo que querés conservar</h3><p className="mt-2 text-sm leading-6 text-slate-600">Dale un título y redactá un mensaje de hasta 5.000 caracteres.</p></article>
+                <article className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F1E7D8] text-[#805438]"><CalendarClock size={22}/></span><h3 className="mt-4 font-display text-xl font-semibold">Elegí la fecha de apertura</h3><p className="mt-2 text-sm leading-6 text-slate-600">Programá el día y la hora en que querés que el mensaje pueda abrirse.</p></article>
+                <article className="rounded-2xl border border-slate-200 bg-white p-6"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F1E7D8] text-[#805438]"><LockKeyhole size={22}/></span><h3 className="mt-4 font-display text-xl font-semibold">Mantenelo bajo tu control</h3><p className="mt-2 text-sm leading-6 text-slate-600">La cápsula queda privada para su titular. Publicarla requiere consentimiento explícito y que el homenaje siga publicado.</p></article>
+              </div>
+              <div className="rounded-2xl border border-[#D9B88A]/60 bg-[#F7F1E7] p-6 sm:p-8">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div><p className="text-xs font-bold uppercase tracking-[.18em] text-[#805438]">Cómo contratar</p><h3 className="mt-2 font-display text-2xl font-semibold text-[#172B29]">La cápsula forma parte de tu plan Legado.</h3><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Elegí Legado en Planes y completá el pago. Cuando Mercado Pago confirme la operación, creá tu homenaje y encontrá «Cápsulas del tiempo» dentro de sus etapas de edición.</p></div>
+                  <Link href="/checkout/legado" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-[#172B29] px-6 py-3 text-sm font-bold text-white hover:bg-[#263A34]">Elegir Legado <ArrowRight className="ml-2" size={16}/></Link>
+                </div>
+              </div>
+              <p className="text-center text-xs text-[#58645D]">El plan incluye hasta 10 cápsulas por homenaje. Actualmente se crean mensajes con título y texto; no se ofrecen adjuntos ni canales de entrega externos en este servicio.</p>
+            </section>}
+
             {active === "planes" && <section>
               <div className="inmemori-section-intro"><p className="text-xs font-bold uppercase tracking-[.18em] text-[#805438]">Planes InMemori</p><h2 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Elegí cómo contar su historia.</h2><p className="mt-3 text-sm leading-6 text-slate-500">Podés comenzar con una vista previa gratuita. El pago se confirma mediante Mercado Pago.</p></div>
               {plans.length ? <div className="mt-8 grid items-stretch gap-4 lg:grid-cols-3">
                 {plans.map((plan)=><article key={plan.slug} className={`flex flex-col rounded-2xl border bg-white p-6 shadow-sm ${plan.slug==="homenaje"?"border-[#D9B88A] ring-2 ring-amber-100":"border-slate-200"}`}>
-                  <div className="flex items-center justify-between gap-2"><h3 className="font-display text-2xl font-semibold">{plan.name}</h3>{plan.slug==="homenaje"&&<span className="rounded-full bg-[#F1E7D8] px-2.5 py-1 text-[10px] font-bold text-[#85543B]">DESTACADO</span>}</div>
+                  <div className="flex items-center justify-between gap-2"><h3 className="font-display text-2xl font-semibold">{plan.name}</h3>{plan.slug==="homenaje"&&<span className="rounded-full bg-[#F1E7D8] px-2.5 py-1 text-[10px] font-bold text-[#85543B]">DESTACADO</span>}{plan.slug==="legado"&&<span className="rounded-full bg-[#E8E1D5] px-2.5 py-1 text-[10px] font-bold text-[#805438]">INCLUYE CÁPSULAS</span>}</div>
                   <p className="mt-5 text-3xl font-bold tracking-tight">{money(plan.priceArs)}</p><p className="mt-1 text-xs text-[#58645D]">ARS · precio vigente del catálogo</p><p className="mt-4 text-sm font-semibold text-slate-700">{plan.plaques} placa(s) 3D · hasta {plan.maxPhotos} fotografías</p>
                   <ul className="mt-5 flex-1 space-y-3 text-sm text-slate-600">{plan.features.map((feature)=><li key={feature} className="flex gap-2"><span className="font-bold text-[#805438]">✓</span>{feature}</li>)}</ul>
                   <Link href={`/checkout/${plan.slug}`} className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white hover:bg-slate-700">Elegir plan <ArrowRight className="ml-2" size={15}/></Link>
