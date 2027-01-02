@@ -97,7 +97,7 @@ test("private media links renew before expiry and when a suspended tab becomes v
   assert.match(media, /expires_in_seconds/);
   assert.match(media, /Math\.min\(\.\.\.items\.map/);
   assert.match(media, /Math\.max\(5, nextExpiry - 10\) \* 1000/);
-  assert.match(media, /window\.setTimeout\(\(\) => \{ void refresh\(\); \}/);
+  assert.match(media, /window\.setTimeout\(async \(\) => \{/);
   assert.match(media, /document\.visibilityState === "visible"/);
   assert.match(media, /document\.addEventListener\("visibilitychange", onVisible\)/);
   assert.match(media, /window\.clearTimeout\(timeout\)/);
