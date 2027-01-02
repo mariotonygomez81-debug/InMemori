@@ -22,7 +22,7 @@ export type ResendSandboxResult = {
 
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
-const TEST_RECIPIENT = /^(delivered|bounced|complained|suppressed)(\+[a-zA-Z0-9._-]{1,40})?@resend\.dev$/;
+const TEST_RECIPIENT = /^(?:(?:delivered|bounced|complained)(?:\+[a-zA-Z0-9._-]{1,40})?|suppressed)@resend\.dev$/;
 const MAX_ATTACHMENT_BYTES = 40 * 1024 * 1024;
 
 export function createResendSandboxAdapter(options: {
