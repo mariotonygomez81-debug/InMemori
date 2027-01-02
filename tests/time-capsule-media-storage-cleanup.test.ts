@@ -7,6 +7,7 @@ const upload = readFileSync("src/app/api/memorials/[id]/time-capsules/[capsuleId
 const capsuleApi = readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts", "utf8");
 const worker = readFileSync("workers/time_capsule_media_storage_cleanup.py", "utf8");
 const workflow = readFileSync(".github/workflows/time-capsule-media-postgres.yml", "utf8");
+const queueWorker = readFileSync("workers/queue_worker.py", "utf8");
 
 test("cleanup tombstones are durable, private, bounded and token-fenced", () => {
   assert.match(migration, /create table if not exists public\.time_capsule_media_storage_cleanup/);
