@@ -10,6 +10,7 @@ import MemorialShareActions from "@/components/memorials/MemorialShareActions";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
 import PublicTimeCapsuleMedia from "@/components/memorials/PublicTimeCapsuleMedia";
+// Public multimedia uses a consent-gated server projection with a legacy-schema fallback.
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
