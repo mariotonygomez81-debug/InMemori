@@ -11982,3 +11982,38 @@ Sin escrituras ni migraciones en Supabase remoto; sin cambios ni despliegue en R
 **CI disponible:** los workflows del Hito 369 #53285036154 (PostgreSQL multimedia), #53285078196 (contratos de cápsulas privadas) y #53285227380 (aplicación, TypeScript, ESLint y build) constan como SUCCESS en el cierre anterior. La ejecución #53285441551 es únicamente Render keepalive y no valida este hito. No se despacharon ni reintentaron workflows manualmente durante esta auditoría.
 
 **Próximo tramo P0:** implementar recuperación durable de Storage para adjuntos de cápsulas tradicionales y pruebas reproducibles con Storage simulado/aislado; mantener bloqueada la entrega privada hasta que exista adaptador oficial verificado. Recalcular porcentaje solo después de evidencias funcionales nuevas y reproducibles.
+
+## HITO 371 — recuperación durable de Storage para cápsulas multimedia (2027-01-02)
+
+**Documentos rectores consultados desde `main`:**
+- `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`
+- `docs/HISTORIAL_MAESTRO_INMEMORI.md`
+- `docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` (solo lectura; no se modificó)
+- `docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`
+
+**Implementación en `main`:**
+- Nueva migración `supabase/migrations/20270102040000_time_capsule_media_storage_cleanup.sql`: tabla privada de tombstones sin FK a cápsula/adjunto para sobrevivir a cascadas; motivos `upload_intent`, `attachment_delete` y `capsule_delete`; rutas estrictamente validadas; RPC de encolado, confirmación, claim con `FOR UPDATE SKIP LOCKED`, lease de cinco minutos, finalización y liberación token-fenced con backoff.
+- Las intenciones de carga se registran antes de escribir en Storage y reciben una ventana de gracia de 30 minutos para no competir con cargas en curso. El claim elimina intents de carga si detecta que la metadata ya se confirmó, y nunca borra un objeto mientras exista su fila en `time_capsule_media`.
+- `src/app/api/memorials/[id]/time-capsules/[capsuleId]/attachments/route.ts`: POST prepara intent durable antes de upload; ante timeout o fallo de metadata conserva la cola en vez de depender de un borrado compensatorio best-effort. DELETE encola tombstone antes de retirar metadata.
+- `src/app/api/memorials/[id]/time-capsules/route.ts`: eliminación completa encola cada objeto antes de la cascada de cápsula; si no puede preparar todas las tombstones, no inicia la eliminación.
+- Nuevo worker `workers/time_capsule_media_storage_cleanup.py`: valida path, borra el objeto exacto, confirma ausencia mediante listado exacto y solo después finaliza con el token vigente. Fallos liberan lease con backoff; un ACK perdido se recupera al expirar el lease y repetir la eliminación idempotente.
+- Integración en `workers/queue_worker.py` con scheduler independiente, intervalo configurable y guardia cerrada por defecto `INMEMORI_TIME_CAPSULE_MEDIA_CLEANUP_ENABLED`. No se habilitó en ningún entorno remoto.
+- Regresiones: `tests/time-capsule-media-storage-cleanup.test.ts`, `tests/workers/test_time_capsule_media_storage_cleanup.py` (5 casos), ampliación de `tests/postgres/time-capsule-media-integration.sql` y workflow `.github/workflows/time-capsule-media-postgres.yml`. Se actualizó `test:preview` para incluir los contratos nuevos y se adaptaron los contratos previos de eliminación.
+
+**Evidencia CI:**
+- Workflow **#53288275896** — Time capsule multimedia PostgreSQL integration: **SUCCESS** sobre commit `3f280a4bc63c0857eb8b87fc975e90cef6a73c8e`. Las cinco pruebas del worker pasaron; PostgreSQL 16 desechable aplicó la cadena de migraciones y validó la reconciliación de upload intents, claim de tombstones, rechazo de token obsoleto y aceptación del token vigente. El job terminó SUCCESS.
+- Workflow **#53288275889** — Anonymous preview, commercial landing and partner portal checks: TypeScript estricto, contratos de cápsulas, pagos, seguridad de adjuntos, pruebas de aplicación y ESLint constan SUCCESS en el job; el build Next.js estaba en curso al registrar esta entrada. No se declara el workflow completo SUCCESS hasta su conclusión terminal.
+- Los primeros intentos de CI detectaron dos defectos en la integración de pruebas: faltaba incluir la migración 20270102040000 en el script SQL de integración y una aserción TS apuntaba al comando unittest anterior. Ambos se corrigieron; el workflow PostgreSQL #53288275896 confirma la cadena corregida.
+
+**Límites y seguridad:**
+- No se modificó Supabase remoto, no se aplicó ninguna migración remota y no se ejecutaron operaciones contra un bucket remoto.
+- No se modificó ni desplegó Render. El scheduler nuevo permanece cerrado por defecto y no se activó ninguna variable remota.
+- Los tests de Storage usan un bucket simulado; PostgreSQL es desechable. No equivalen a E2E real contra Supabase Storage. La habilitación y validación de Storage real requieren un entorno autorizado y una ventana explícita.
+- La entrega privada multimedia a destinatarios continúa bloqueada: no se encontró adaptador oficial verificado/configurado y no se habilitó `channel_ready` ni se enviaron mensajes.
+- Publicación/revocación pública mantiene los controles del Hito 369; este hito no cambia su política de consentimiento ni amplía la superficie pública.
+
+**Decisión:** queda implementada y validada en CI la recuperación durable en código para cargas fallidas, eliminación individual y eliminación completa de cápsulas. La operación real en Storage permanece no desplegada/no habilitada. El adaptador de entrega privada continúa pendiente.
+
+**Baseline global ponderado:** **77,43%**, sin incremento. La mejora es resiliencia backend verificada en entorno desechable/simulado; no acredita todavía disponibilidad real del bucket ni una nueva capacidad operativa en producción.
+
+No se realizaron escrituras ni migraciones en Supabase remoto; no se hicieron cambios ni despliegues en Render. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto.
