@@ -1,3 +1,4 @@
+import { isCrossSiteMutation } from "@/lib/security/csrf";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getRuntimeEnv } from "@/lib/runtime-env";
@@ -25,6 +26,7 @@ const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store, max-age=0", "Vary": "Cookie" } });
 
 export async function POST(request: Request) {
+  if (isCrossSiteMutation(request)) return NextResponse.json({ error: "Solicitud no autorizada." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   let body: unknown;
   try { body = await readJsonBodyLimited(request, 8192); }
   catch (error) { return requestBodyErrorResponse(error) ?? json({ error: "Solicitud inválida." }, 400); }
