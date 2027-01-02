@@ -12293,3 +12293,16 @@ El aumento frente a 77,48% procede exclusivamente del área Multimedia y workers
 ### Aclaración de evidencia CI — Hito 377
 
 La cifra de la suite en la entrada de cierre se precisa con el log del workflow final #53310567684: **572 pruebas aprobadas, 0 fallidas**. El resultado 571/1 corresponde exclusivamente al workflow anterior #53310546375, que falló por la aserción nueva de texto; se corrigió en el commit `08263f0b85b372ece22d3ef81e33bb0565868c31` y la ejecución final pasó completa. El workflow local Supabase #53310596089 también terminó SUCCESS y detuvo el stack.
+
+
+### HITO 378 — recuperación ante fallos transitorios de renovación multimedia (2027-01-02)
+
+**Gap P1 identificado en TimeCapsuleMedia:** la renovación automática del Hito 377 se ejecutaba antes de caducar y al recuperar visibilidad, pero si la petición fallaba por una interrupción transitoria no se programaba otro intento. Los adjuntos podían quedarse con enlaces caducados hasta una nueva acción o hasta reabrir la cápsula. Además, el temporizador y el evento de visibilidad podían coincidir y disparar solicitudes duplicadas.
+
+**Construcción en main:** refresh ahora devuelve un resultado explícito, comparte la promesa en curso para deduplicar renovaciones concurrentes y mantiene un ciclo de reintento cada cinco segundos tras un fallo. Al recuperar visibilidad se cancela el temporizador anterior y se intenta renovar inmediatamente; si falla, se reanuda el reintento. El desmontaje cancela temporizadores y listeners. No se modifica la duración de las URLs firmadas ni se persisten sus valores.
+
+**Archivos:** src/components/memorials/TimeCapsuleMedia.tsx, tests/time-capsule-multimedia.test.ts y los tres documentos editables rectores. PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece intacto.
+
+**Verificación requerida:** contrato automatizado para deduplicación, reintento de cinco segundos, refresh al recuperar visibilidad y limpieza del timer; TypeScript, suite, ESLint y build mediante CI de aplicación. La evidencia estática no equivale a E2E de navegador real. Alcance: sin escrituras/migraciones Supabase remotas y sin cambios/despliegues Render.
+
+**Matriz ponderada:** baseline heredado **77,55%**. El incremento solo se reconocerá si la ejecución CI terminal confirma las pruebas del nuevo comportamiento; no sumar puntos por documentación o por el mero push. Si CI aprueba, Multimedia y workers sube de 66,9 a 67,1 (+0,2) con peso del 10%, elevando el global a **77,57%**. Si CI falla o queda incompleto, conservar 77,55% y dejar el hito abierto.
