@@ -75,11 +75,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 export async function POST(request: Request, { params }: { params: Promise<{ id: string; capsuleId: string }> }) {
   const { id, capsuleId } = await params;
   if (!uuid.safeParse(id).success || !uuid.safeParse(capsuleId).success) return json({ error: "Identificador inválido." }, 400);
-  let admin: ReturnType<typeof createAdminClient> | null = null;
   try {
     const ctx = await ownerContext(id, capsuleId);
     if ("response" in ctx) return ctx.response;
-    admin = ctx.admin;
     const declared = Number(request.headers.get("content-length") ?? 0);
     if (!Number.isSafeInteger(declared) || declared < 1 || declared > MAX_BYTES) return json({ error: "El archivo supera el límite de 100 MB o no declara un tamaño válido." }, 413);
     const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
