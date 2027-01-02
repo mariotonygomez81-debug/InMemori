@@ -1,3 +1,4 @@
+import { isCrossSiteMutation } from "@/lib/security/csrf";
 import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -10,6 +11,7 @@ import { createMercadoPagoPreference } from "@/lib/payments/mercadopago";
 const bodySchema = z.object({ orderId: z.string().uuid() }).strict();
 
 export async function POST(request: Request) {
+  if (isCrossSiteMutation(request)) return NextResponse.json({ error: "Solicitud no autorizada." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   try {
     let body: unknown;
     try {
