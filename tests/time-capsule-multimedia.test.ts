@@ -88,6 +88,6 @@ test("deleting a capsule queues durable cleanup before cascading media metadata"
   const capsuleDelete = deletion.indexOf('rpc("delete_time_capsule_secure"');
   assert.ok(mediaLookup >= 0 && tombstone > mediaLookup && capsuleDelete > tombstone);
   assert.match(deletion, /p_reason:"capsule_delete"/);
-  assert.doesNotMatch(deletion, /storage\\.from\\("time-capsule-media"\\)\\.remove/);
+  assert.doesNotMatch(deletion, /storage\.from\("time-capsule-media"\)\.remove/);
 });
 
