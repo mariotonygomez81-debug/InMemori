@@ -50,6 +50,7 @@ jobs:
       - name: Check navigation and contrast at three widths
         run: |
           node tests/visual/public-navigation.mjs
+          node tests/visual/time-capsules.mjs
           node tests/visual/admin-navigation.mjs
           node tests/visual/preview-recovery.mjs
       - uses: actions/upload-artifact@v4
