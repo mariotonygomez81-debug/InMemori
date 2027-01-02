@@ -54,7 +54,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
       - name: Run isolated Storage worker recovery tests
-        run: python -m unittest tests/workers/test_time_capsule_media_storage_cleanup.py
+        run: python -m unittest discover -s tests/workers -p 'test_time_capsule_media_storage_cleanup.py' -v
       - name: Create isolated fixture
         env:
           PGPASSWORD: postgres
