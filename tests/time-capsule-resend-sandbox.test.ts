@@ -3,14 +3,13 @@ import test from "node:test";
 import { createResendSandboxAdapter } from "../src/lib/time-capsule-resend";
 
 test("Resend sandbox sends only to provider-controlled test recipients and uses idempotency", async () => {
-  let capturedUrl = "";
-  let capturedInit;
+  const captured: { url?: string; init?: RequestInit } = {};
   const adapter = createResendSandboxAdapter({
     mode: "sandbox",
     apiKey: "re_test_inmemori",
     fetchImpl: async (url, init) => {
-      capturedUrl = String(url);
-      capturedInit = init;
+      captured.url = String(url);
+      captured.init = init;
       return new Response(JSON.stringify({ id: "email_test_123" }), {
         status: 200, headers: { "content-type": "application/json" }
       });
@@ -23,11 +22,12 @@ test("Resend sandbox sends only to provider-controlled test recipients and uses 
     idempotencyKey: "time-capsule-e2e/fixture-373",
     attachments: [{ filename: "fixture.png", content: new Uint8Array([1, 2, 3]), contentType: "image/png" }]
   });
-  assert.equal(capturedUrl, "https://api.resend.com/emails");
-  assert.equal(capturedInit?.method, "POST");
-  assert.equal(capturedInit?.headers?.Authorization, "Bearer re_test_inmemori");
-  assert.equal(capturedInit?.headers?.["Idempotency-Key"], "time-capsule-e2e/fixture-373");
-  const payload = JSON.parse(capturedInit.body);
+  assert.equal(captured.url, "https://api.resend.com/emails");
+  assert.equal(captured.init?.method, "POST");
+  const headers = new Headers(captured.init?.headers);
+  assert.equal(headers.get("Authorization"), "Bearer re_test_inmemori");
+  assert.equal(headers.get("Idempotency-Key"), "time-capsule-e2e/fixture-373");
+  const payload = JSON.parse(String(captured.init?.body));
   assert.deepEqual(payload.to, ["delivered+capsule-373@resend.dev"]);
   assert.equal(payload.from, "InMemori Sandbox <onboarding@resend.dev>");
   assert.equal(payload.attachments[0].content, "AQID");
