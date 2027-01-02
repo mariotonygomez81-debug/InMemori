@@ -2485,3 +2485,10 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - Ajustar a cuatro columnas; validar altura máxima 100 px, capturas viewport y footer visible por encima de la barra al final del scroll.
 - No se crea asset gráfico nuevo para este ajuste estructural. Para futuras piezas gráficas de marca, emplear Canva y complementos de diseño pertinentes (incluido Figma) y verificar integración real con el producto.
 - Mantener baseline UI/global 77,43% hasta CI SUCCESS y revisión de las capturas nuevas.
+
+### HITO 362 — evidencia visual responsive y cierre de navegación rápida (2027-01-02)
+- Evidencia posterior a la corrección: workflow #53223775166 SUCCESS y artefacto #18435043463 descargado/inspeccionado (56 PNG, 30.883.463 bytes).
+- Inicio y Cápsulas del Tiempo se capturaron a 390, 625, 768, 1023 y 1440 px. Se revisaron capturas de página completa y de viewport para los anchos móviles/tablet; escritorio conserva la navegación superior y estado activo de Cápsulas del tiempo.
+- La navegación rápida móvil/tablet usa cuatro columnas en una sola fila y Playwright valida altura <=100 px a 390/625/768/1023, sin overflow horizontal y footer visible por encima de la barra fija al terminar el scroll. El contenido mantiene CTA Elegir Legado hacia `/checkout/legado`, límites y claims correctos.
+- Hito 361 queda cerrado. No se detectó otro defecto visual reproducible en el alcance validado. No se crea asset gráfico: la solución es estructural; reservar Canva/Figma para piezas de marca/ilustración que realmente deban producirse e integrarse.
+- Mantener baseline UI/global **77,43%**; una corrección responsive y su cobertura de regresión no se contabilizan como nueva capacidad funcional.
