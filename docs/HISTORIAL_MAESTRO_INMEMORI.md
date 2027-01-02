@@ -11783,3 +11783,10 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - La prueba visual/Playwright y su artefacto posterior quedan pendientes de CI automático; no se declara el Hito 363 cerrado antes de verificar el run y sus capturas.
 - No se modificó Render, no se desplegó y no hubo escrituras ni migraciones remotas de Supabase. No se creó asset gráfico: la tarea es semántica/accesibilidad y cobertura de regresión.
 - Baseline ponderado global sin cambio: **77,43%**.
+
+
+### Hito 363 — endurecimiento de evidencia visual
+- CI #53225935641 y #53225935672: SUCCESS para commit `700ed70329581b974b1dc7a90d5c5253a4638e78`.
+- Artefacto #18436661557 descargado e inspeccionado (56 PNG, 30.842.141 bytes). La aserción `aria-current="page"` pasó en los cinco viewports. Sin embargo, las capturas de viewport se tomaron inmediatamente tras el cambio y mostraron el estado durante la transición CSS de 160 ms, por lo que la evidencia visual no era concluyente respecto al color activo.
+- Se añadió espera por el color de fondo activo y aserción de que Inicio no conserva `aria-current` en la página Cápsulas. Commit `b3a12fa6c925d493e4df3207a20cfb1c021ffd84`. Los workflows de ese commit y el artefacto actualizado quedan pendientes de verificación. Hito 363 no cerrado todavía.
+- Mejoras Futuras permanece sin cambios. No Render deploy ni cambios Supabase. Baseline **77,43%**.
