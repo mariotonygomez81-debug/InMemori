@@ -2630,3 +2630,12 @@ La corrección de la prueba de temporización multimedia quedó validada por CI 
 ### HITO 382 — continuidad de acceso multimedia en la vista pública (2027-01-02)
 
 PublicTimeCapsuleMedia renueva enlaces firmados de corta duración antes de expirar, al recuperar visibilidad y tras fallos transitorios; deduplica renovaciones concurrentes y evita aplicar respuestas antiguas cuando cambia el slug. Se conserva el renderizado de imagen, vídeo, audio y PDF sin autoplay, el consentimiento de publicación y el aislamiento por public_ref. La validación actual es contractual/automatizada; no se declara E2E de navegador ni evidencia visual móvil/escritorio. Mantener la puntuación UI/UX sin cambios. El incremento global queda condicionado a CI terminal satisfactorio.
+
+
+### HITO 382 — continuidad multimedia pública (2027-01-02)
+
+La vista pública renueva las URLs temporales de imagen, vídeo, audio y PDF antes de expirar, al recuperar visibilidad y tras fallos transitorios. Mantiene controles manuales sin autoplay, aislamiento por referencia pública y no expone rutas de Storage. CI de aplicación #53315951565 SUCCESS y build Next.js SUCCESS. Se cierra con global ponderado 77,57%; UI/UX permanece sin cambios porque no se incorporó evidencia visual ni E2E de navegador.
+
+### HITO 383 — recuperación de carga inicial pública (2027-01-02)
+
+La vista debe reintentar una consulta inicial de multimedia cuando falla antes de obtener adjuntos y recuperarse al volver a primer plano. Evitar reintentos continuos si la respuesta válida no contiene archivos. Conservar estado accesible de error/carga, privacidad y controles actuales. La intervención es de resiliencia funcional, no de rediseño; no modificar la puntuación UI sin evidencia visual. Validación pendiente de CI automático.
