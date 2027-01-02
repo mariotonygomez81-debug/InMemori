@@ -117,7 +117,9 @@ test("security matrices include paginated message-history reads and preserve the
   const firstRoutes = routeInventory(first);
   const secondRoutes = routeInventory(second);
   assert.ok(firstRoutes.length >= 72, "the API inventory must retain its established route coverage");
-  assert.deepEqual(firstRoutes, secondRoutes, "the two maintained API matrices must stay synchronized");
+  assert.equal(new Set(firstRoutes).size, firstRoutes.length, "the first API matrix must not duplicate routes");
+  assert.equal(new Set(secondRoutes).size, secondRoutes.length, "the second API matrix must not duplicate routes");
+  assert.deepEqual([...firstRoutes].sort(), [...secondRoutes].sort(), "the two maintained API matrices must contain the same routes");
   for (const matrix of [first, second]) {
     assert.ok(matrix.includes("/api/health/live"));
     assert.ok(matrix.includes("/api/support/tickets"));
