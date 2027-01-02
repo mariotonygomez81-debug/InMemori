@@ -1,5 +1,7 @@
 "use client";
 
+import TimeCapsuleMedia from "./TimeCapsuleMedia";
+
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 type Capsule = {
@@ -134,6 +136,7 @@ export default function MemorialTimeCapsulesManager({memorialId,published}:{memo
         <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${capsule.release_status==="released"?"bg-emerald-50 text-emerald-800":capsule.release_status==="withdrawn"?"bg-slate-100 text-slate-600":"bg-amber-50 text-amber-800"}`}>{capsule.release_status==="released"?"Liberada":capsule.release_status==="withdrawn"?"Retirada":"Privada / programada"}</span>
       </div>
       <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{capsule.message}</p>
+      <TimeCapsuleMedia memorialId={memorialId} capsuleId={capsule.id} disabled={busy || capsule.release_status !== "locked"}/>
       <div className="mt-4 rounded-lg bg-slate-50 p-3">
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={capsule.public_release_enabled} disabled={busy||!published} onChange={e=>{
