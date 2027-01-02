@@ -19,7 +19,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   try {
     const admin = createAdminClient();
     const { data, error } = await admin.from("public_memorial_time_capsule_media")
-      .select("capsule_key,mime_type,byte_size,created_at,storage_path")
+      .select("title,unlock_date,mime_type,byte_size,created_at,storage_path")
       .eq("slug", slug)
       .order("created_at", { ascending: true });
 
@@ -36,7 +36,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
         return json({ error: "No se pudo preparar un acceso multimedia temporal." }, 503);
       }
       attachments.push({
-        capsule_key: item.capsule_key,
+        title: item.title,
+        unlock_date: item.unlock_date,
         mime_type: item.mime_type,
         byte_size: item.byte_size,
         created_at: item.created_at,
