@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-Base revisada: main, 2027-01-01. Matriz estática del inventario vigente; el inventario contiene 71 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
+Base revisada: main, 2027-01-01. Matriz estática del inventario vigente; el inventario contiene 72 rutas API. La autorización real se ejecuta en el handler y/o RPC; el middleware CSRF es defensa adicional.
 
 ## Convenciones
 - CSRF M: middleware aplica a métodos mutadores. Rechaza Sec-Fetch-Site cross-site, Origin distinto y Referer distinto. Sin Origin/Referer exige Bearer o x-signature + x-request-id (firma verificada por el webhook). GET/HEAD/OPTIONS no requieren CSRF.
@@ -46,6 +46,7 @@ Base revisada: main, 2027-01-01. Matriz estática del inventario vigente; el inv
 | /api/memorials/[id]/youtube-approval | POST | Sesión Supabase; auth.getUser(); memorial limitado al user_id autenticado; RPC vuelve a comprobar titularidad, render terminado, MP4 privado y pago aprobado | M | JSON 2 KiB; jobId UUID estricto | private/no-store; Vary: Cookie |
 | /api/memorials/[id] | PATCH | Sesión Supabase | Titular; solo borrador propio editable | M | JSON 16 KiB | no-store |
 | /api/memorials/[id]/time-capsules | GET, POST, PATCH, DELETE | Sesión Supabase | Titular; cápsulas filtradas por memorial/propietario; RPC valida transiciones | M en mutaciones | JSON 16 KiB en POST/PATCH/DELETE; GET — | no-store |
+| /api/memorials/[id]/time-capsules/[capsuleId]/attachments | GET, POST | Sesión Supabase | Titular del memorial y cápsula bloqueada/no vencida; bucket privado; MIME validado por firma binaria, SHA-256 y URL firmada de 60 s | M en POST | Binario streaming hasta 100 MiB | private/no-store; Vary: Cookie |
 | /api/memorials/[id]/wizard | PATCH | Sesión Supabase | Titular; orden propia, pago y wizard verificados | M | JSON 16 KiB | no-store |
 | /api/memorials | POST | Sesión Supabase | Crea memorial para usuario autenticado; slug único y RLS | M | JSON 16 KiB | no-store |
 | /api/orders/[orderId]/memorial | POST | Sesión Supabase | Orden propia; pago, importe y plan reconciliados | M | JSON 16 KiB | no-store |
