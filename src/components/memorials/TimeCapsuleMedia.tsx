@@ -32,6 +32,7 @@ export default function TimeCapsuleMedia({
       const response = await fetch(endpoint, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudieron cargar los archivos.");
+      setError("");
       setItems(Array.isArray(data.attachments) ? data.attachments : []);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudieron cargar los archivos.");
@@ -39,6 +40,22 @@ export default function TimeCapsuleMedia({
   }, [endpoint]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  // Signed Storage URLs are short-lived. Renew the earliest expiry before it
+  // lapses and refresh again when a suspended tab becomes visible.
+  useEffect(() => {
+    if (items.length === 0) return;
+    const nextExpiry = Math.min(...items.map(item => Math.max(1, item.expires_in_seconds)));
+    const timeout = window.setTimeout(() => { void refresh(); }, Math.max(5, nextExpiry - 10) * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [items, refresh]);
 
   async function remove(item: MediaItem) {
     if (disabled || deleting) return;
@@ -116,7 +133,6 @@ export default function TimeCapsuleMedia({
         {item.mime_type.startsWith("video/") && <video controls preload="none" className="max-h-56 w-full rounded-md" src={item.url}>Tu navegador no puede reproducir este vídeo.</video>}
         {item.mime_type.startsWith("audio/") && <audio controls preload="none" className="w-full" src={item.url}>Tu navegador no puede reproducir este audio.</audio>}
         {item.mime_type === "application/pdf" && <a href={item.url} target="_blank" rel="noreferrer" className="block rounded-md bg-slate-50 p-4 text-sm font-semibold text-slate-800 underline">Abrir documento PDF</a>}
-        <p className="mt-2 truncate text-[11px] text-slate-500">{item.mime_type} · {sizeLabel(item.byte_size)}</p>
         <div className="mt-2 flex items-center justify-between gap-2"><p className="min-w-0 truncate text-[11px] text-slate-500">{item.mime_type} · {sizeLabel(item.byte_size)}</p><button type="button" disabled={disabled || busy || deleting !== null} onClick={() => void remove(item)} className="shrink-0 rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 disabled:opacity-50">{deleting === item.id ? "Eliminando…" : "Eliminar"}</button></div>
       </li>)}
     </ul>}
