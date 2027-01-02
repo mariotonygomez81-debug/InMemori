@@ -15,6 +15,8 @@ test("public media projection requires release, explicit consent, active publica
   assert.match(migration, /m\.is_public=true and m\.is_preview_draft=false and m\.published_at is not null/);
   assert.match(migration, /p\.revoked_at is null/);
   assert.match(migration, /pl\.slug='legado'/);
+  assert.match(migration, /public_ref uuid not null default gen_random_uuid\(\)/);
+  assert.match(migration, /tc\.public_ref/);
 });
 
 test("browser roles cannot read private Storage paths from the public media projection", () => {
@@ -22,6 +24,7 @@ test("browser roles cannot read private Storage paths from the public media proj
   assert.match(migration, /grant select on public\.public_memorial_time_capsule_media to service_role/);
   assert.match(api, /from\("public_memorial_time_capsule_media"\)/);
   assert.match(api, /createSignedUrl\(item\.storage_path, 60\)/);
+  assert.match(api, /public_ref: item\.public_ref/);
   assert.doesNotMatch(api, /storage_path:\s*item\.storage_path/);
   assert.match(api, /"Cache-Control": "no-store, max-age=0"/);
 });
@@ -41,6 +44,8 @@ test("public memorial renders images, video, audio and PDFs without autoplay", (
   assert.match(component, /<audio controls preload="none"/);
   assert.match(component, /application\/pdf/);
   assert.doesNotMatch(component, /autoPlay/);
-  assert.match(component, /item\.title === capsule\.title && item\.unlock_date === capsule\.unlock_date/);
+  assert.match(component, /item\.public_ref === capsule\.public_ref/);
+  assert.match(page, /public_ref: string/);
+  assert.match(page, /const legacy = await supabase/);
   assert.match(page, /PublicTimeCapsuleMedia slug=\{memorial\.slug\} capsules=\{memorial\.time_capsules\}/);
 });
