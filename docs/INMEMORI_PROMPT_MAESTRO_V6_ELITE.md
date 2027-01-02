@@ -5487,3 +5487,8 @@ Se corrigieron durante la validación el formato de variables exportadas, el uso
 **Matriz ponderada:** Multimedia y workers sube de 66,7 a **66,9** (+0,2) por renovación automática de enlaces privados temporales y recuperación al volver a la pestaña. Las demás áreas no cambian. Con peso del 10%, el aporte global aumenta +0,02 puntos porcentuales: **77,53% → 77,55%**. No se atribuyen puntos adicionales por CI, cambios del trigger ni documentación.
 
 **Hito 377: CERRADO** con la limitación explícita de no haber ejecutado un E2E de navegador para el temporizador/visibilidad.
+
+
+### HITO 378 — resiliencia de renovación de enlaces multimedia privados
+
+La renovación de URLs firmadas debe recuperarse de fallos transitorios de red sin requerir que la persona cierre y vuelva a abrir la cápsula. Después de un fallo, reintentar con intervalo de cinco segundos mientras el componente siga montado; al volver a primer plano, cancelar el temporizador anterior y solicitar una renovación inmediata. Las renovaciones simultáneas deben compartir una única solicitud en curso para evitar carreras y tráfico duplicado. La limpieza de temporizadores y listeners al desmontar es obligatoria. La cobertura debe incluir deduplicación, reintento, recuperación al recuperar visibilidad y limpieza; no declarar prueba de navegador real si solo existe contrato automatizado. Baseline de partida del Hito 378: **77,55%**.
