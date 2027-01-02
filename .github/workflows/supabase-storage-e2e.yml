@@ -7,6 +7,8 @@ on:
       - "supabase/config.toml"
       - "supabase/migrations/**"
       - "tests/e2e/supabase-storage.e2e.mjs"
+      - "tests/time-capsule-multimedia.test.ts"
+      - "src/components/memorials/TimeCapsuleMedia.tsx"
       - ".github/workflows/supabase-storage-e2e.yml"
 
 permissions:
