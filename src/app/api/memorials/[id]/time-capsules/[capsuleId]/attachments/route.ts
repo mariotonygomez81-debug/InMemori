@@ -10,6 +10,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const MAX_BYTES = 100 * 1024 * 1024;
+const MAX_ATTACHMENTS = 20;
+const MAX_TOTAL_BYTES = 250 * 1024 * 1024;
 const uuid = z.string().uuid();
 const json = (body: unknown, status = 200) => NextResponse.json(body, {
   status, headers: { "Cache-Control": "no-store, max-age=0", "Pragma": "no-cache", "Vary": "Cookie" }
@@ -30,7 +32,7 @@ function detectMime(bytes: Uint8Array): string | null {
   return null;
 }
 
-async function ownerContext(memorialId: string, capsuleId: string) {
+async function ownerContext(memorialId: string, capsuleId: string, allowReleased = false) {
   const session = await createClient();
   const { data: { user }, error: authError } = await session.auth.getUser();
   if (authError || !user) return { response: json({ error: "Iniciá sesión para administrar los archivos." }, 401) };
@@ -44,7 +46,7 @@ async function ownerContext(memorialId: string, capsuleId: string) {
     .eq("id", capsuleId).eq("memorial_id", memorialId).eq("owner_id", user.id).maybeSingle();
   if (capsuleError) return { response: json({ error: "No se pudo verificar la cápsula." }, 503) };
   if (!capsule) return { response: json({ error: "No se encontró la cápsula propia." }, 404) };
-  if (capsule.release_status !== "locked" || Date.parse(capsule.unlock_date) <= Date.now()) {
+  if (!allowReleased && (capsule.release_status !== "locked" || Date.parse(capsule.unlock_date) <= Date.now())) {
     return { response: json({ error: "Los archivos de una cápsula solo se pueden administrar antes de su apertura." }, 409) };
   }
   return { admin, user, memorial, capsule };
@@ -54,7 +56,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id, capsuleId } = await params;
   if (!uuid.safeParse(id).success || !uuid.safeParse(capsuleId).success) return json({ error: "Identificador inválido." }, 400);
   try {
-    const ctx = await ownerContext(id, capsuleId);
+    const ctx = await ownerContext(id, capsuleId, true);
     if ("response" in ctx) return ctx.response;
     const { data, error } = await ctx.admin.from("time_capsule_media")
       .select("id,mime_type,byte_size,sha256,created_at,storage_path")
@@ -86,6 +88,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!result.ok || result.bytes.byteLength !== declared) return json({ error: "El archivo supera el límite o llegó incompleto." }, 413);
     const detected = detectMime(result.bytes);
     if (!detected || detected !== contentType) return json({ error: "Formato no admitido o tipo MIME no coincide con el contenido real." }, 415);
+    const { data: existing, error: listError } = await ctx.admin.from("time_capsule_media")
+      .select("byte_size").eq("capsule_id", capsuleId).eq("owner_id", ctx.user.id);
+    if (listError) return json({ error: "No se pudo verificar el límite de archivos de la cápsula." }, 503);
+    const current = existing ?? [];
+    const currentBytes = current.reduce((total, item) => total + Number(item.byte_size), 0);
+    if (current.length >= MAX_ATTACHMENTS || currentBytes + result.bytes.byteLength > MAX_TOTAL_BYTES) {
+      return json({ error: "La cápsula admite hasta 20 archivos y 250 MB en total." }, 413);
+    }
     const attachmentId = randomUUID();
     const path = `${ctx.user.id}/${id}/${capsuleId}/${attachmentId}`;
     const digest = createHash("sha256").update(result.bytes).digest("hex");
