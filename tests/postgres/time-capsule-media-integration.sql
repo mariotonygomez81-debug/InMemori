@@ -117,4 +117,55 @@ begin
 end
 $hito369$;
 
+
+-- Durable cleanup lifecycle: upload intent reconciliation and token-fenced deletion.
+do $hito371$
+declare
+  capsule_id uuid;
+  media_id uuid := '60000000-0000-4000-8000-000000000371';
+  path text;
+  cleanup_id uuid;
+  claimed record;
+  stale_token uuid := '70000000-0000-4000-8000-000000000371';
+  intent_path text;
+  intent_media uuid := '60000000-0000-4000-8000-000000000372';
+begin
+  select id into capsule_id from public.time_capsules
+    where owner_id='10000000-0000-4000-8000-000000000001' order by created_at limit 1;
+  if capsule_id is null then raise exception 'HITO371_CAPSULE_FIXTURE_MISSING'; end if;
+  path:='10000000-0000-4000-8000-000000000001/40000000-0000-4000-8000-000000000001/'||capsule_id::text||'/'||media_id::text;
+
+  -- A successful upload intent is reconciled against committed media metadata, never deleted.
+  intent_path:='10000000-0000-4000-8000-000000000001/40000000-0000-4000-8000-000000000001/'||capsule_id::text||'/'||intent_media::text;
+  perform public.enqueue_time_capsule_media_storage_cleanup(
+    '10000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',capsule_id,intent_path,'upload_intent');
+  insert into public.time_capsule_media(id,capsule_id,memorial_id,owner_id,storage_path,mime_type,byte_size,sha256)
+  values(intent_media,capsule_id,'40000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',intent_path,'image/jpeg',32,repeat('b',64));
+  perform public.claim_time_capsule_media_storage_cleanup(100);
+  if exists(select 1 from public.time_capsule_media_storage_cleanup where storage_path=intent_path) then
+    raise exception 'COMMITTED_UPLOAD_INTENT_WAS_NOT_RECONCILED';
+  end if;
+
+  -- A delete tombstone is claimed only after its metadata is removed.
+  perform public.enqueue_time_capsule_media_storage_cleanup(
+    '10000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',capsule_id,path,'attachment_delete');
+  delete from public.time_capsule_media where id=media_id;
+  select * into claimed from public.claim_time_capsule_media_storage_cleanup(100)
+    where storage_path=path;
+  if claimed.cleanup_id is null or claimed.lease_token is null then
+    raise exception 'CLEANUP_TOMBSTONE_NOT_CLAIMED';
+  end if;
+  if public.complete_time_capsule_media_storage_cleanup(claimed.cleanup_id,path,stale_token) then
+    raise exception 'STALE_CLEANUP_TOKEN_WAS_ACCEPTED';
+  end if;
+  if not public.complete_time_capsule_media_storage_cleanup(claimed.cleanup_id,path,claimed.lease_token) then
+    raise exception 'CURRENT_CLEANUP_TOKEN_NOT_ACCEPTED';
+  end if;
+  if exists(select 1 from public.time_capsule_media_storage_cleanup where id=claimed.cleanup_id) then
+    raise exception 'COMPLETED_CLEANUP_TOMBSTONE_REMAINS';
+  end if;
+end
+$hito371$;
+
 select 'time_capsule_media_postgres_integration_ok' as result;
