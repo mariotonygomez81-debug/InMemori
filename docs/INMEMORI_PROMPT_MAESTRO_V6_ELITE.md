@@ -5335,3 +5335,10 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - La cápsula tradicional y el servicio de entrega privada de pago a destinatarios son productos/flows distintos. No mezclarlos. No prometer adjuntos ni canales de entrega externos en el beneficio actual.
 - La publicación requiere consentimiento explícito y homenaje publicado. El mensaje permanece privado para el titular antes de su apertura.
 - No declarar la promoción publicada en Render hasta tener despliegue autorizado y evidencia de la URL productiva.
+
+
+## HITO 360 — evidencia responsive específica de Cápsulas del Tiempo
+- Verificar el CI automático de Hito 359 antes de cambiar código. No confundir éxito de build/navegación genérica con evidencia visual de la pantalla nueva.
+- El artefacto visual del run #53221182202 no contenía capturas de Cápsulas del Tiempo; por tanto no acreditaba el requisito visual de Hito 359.
+- Añadir una prueba Playwright dedicada que recorra la promoción en Inicio y la pantalla «Cápsulas del tiempo» en 390, 625, 768, 1023 y 1440 px; validar CTA real a /checkout/legado, inclusión en Legado, límites publicados y ausencia de overflow; guardar capturas separadas de Inicio y de la pantalla de cápsulas.
+- Mantener baseline 77,43% hasta que el nuevo workflow cierre SUCCESS y se inspeccionen las capturas reales del artefacto. No desplegar ni cambiar Render sin autorización concreta.
