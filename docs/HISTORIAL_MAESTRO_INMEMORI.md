@@ -12329,3 +12329,18 @@ La cifra de la suite en la entrada de cierre se precisa con el log del workflow 
 **CI:** nueva ejecución de aplicación #53314706166 en cola y E2E Supabase local #53314706060 pendiente al momento del registro. El workflow local anterior #53314518339 y keepalive #53314518473 seguían en curso; no se ejecutó ningún despacho/reintento manual. Cierre condicionado a CI terminal. No se realizaron escrituras/migraciones Supabase remotas ni cambios/despliegues Render.
 
 **Matriz ponderada:** mantener **77,55%**. Una corrección de test no agrega capacidad de usuario ni justifica aumento. Mejoras Futuras permanece intacto.
+
+
+### HITO 381 — cierre de corrección de contrato multimedia y CI (2027-01-02)
+
+**Corrección y evidencia:** el contrato de prueba de programación del temporizador de renovación se alineó con la implementación real en tests/time-capsule-multimedia.test.ts, commit 1058560032abd64dd6ebe962ab225a9514fda03c. Workflow de aplicación #53315675253 terminó **SUCCESS**; workflow Supabase local #53315675238 terminó **SUCCESS**. El job local completó npm ci, instalación CLI, inicio del stack desechable, aplicación de migraciones solo a la base local, verificación E2E de Storage privado (upload, denegación anónima, signed read, expiración y eliminación) y apagado del stack. No hubo escrituras/migraciones Supabase remoto ni cambios/despliegues Render. La corrección test-only no añade capacidad funcional.
+
+**Matriz ponderada:** sin variación. Multimedia y workers 66,9; aporte global 77,550% = **77,55%**. Hito 381 cerrado. Mejoras Futuras permanece intacto.
+
+### HITO 382 — renovación resiliente de enlaces multimedia públicos (2027-01-02)
+
+**Gap P1:** PublicTimeCapsuleMedia obtenía URLs firmadas temporales al montar, pero no las renovaba antes de su expiración ni al volver a primer plano. Una visita prolongada podía dejar imágenes, audio, vídeo o PDF publicados sin acceso funcional aunque el contenido siguiera publicado y consentido.
+
+**Implementación en main:** se incorporó renovación anticipada según el vencimiento más próximo, refresh inmediato al recuperar visibilidad, reintento cada cinco segundos ante fallo transitorio, deduplicación de renovaciones concurrentes e aislamiento de solicitudes cuando cambia el slug del homenaje. Se conserva cache: no-store, el filtrado por public_ref, los controles multimedia sin autoplay y las URLs firmadas efímeras. Se mantiene la clave única por URL de adjunto para evitar colisiones entre archivos de una misma cápsula.
+
+**Archivos:** src/components/memorials/PublicTimeCapsuleMedia.tsx, tests/time-capsule-public-media.test.ts. Commits 7c2b4b92aeaf7e1c48988c75f18acdb020dc7a0d, eb22bc5ba4ec82f42f39079f4da28452f08d9021, d3deb402ee50c44c54e25b3b5c4e60700cd0ecb5. CI de aplicación asociado al último commit queda pendiente al registrar esta entrada; no atribuir todavía incremento de puntuación ni cerrar el hito hasta CI terminal. No se ha realizado E2E real de navegador. Sin cambios remotos Supabase ni Render. Mejoras Futuras no se modifica.
