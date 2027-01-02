@@ -99,9 +99,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const attachmentId = randomUUID();
     const path = `${ctx.user.id}/${id}/${capsuleId}/${attachmentId}`;
     const digest = createHash("sha256").update(result.bytes).digest("hex");
+    const { data: intentId, error: intentError } = await ctx.admin.rpc("enqueue_time_capsule_media_storage_cleanup", {
+      p_owner_id: ctx.user.id, p_memorial_id: id, p_capsule_id: capsuleId,
+      p_storage_path: path, p_reason: "upload_intent"
+    });
+    if (intentError || !intentId) return json({ error: "No se pudo preparar el registro durable del archivo." }, 503);
     const { error: uploadError } = await ctx.admin.storage.from("time-capsule-media")
       .upload(path, result.bytes, { contentType: detected, upsert: false, cacheControl: "60" });
-    if (uploadError) return json({ error: "No se pudo almacenar el archivo privado." }, 503);
+    if (uploadError) {
+      // Keep the durable intent: a timeout may have stored the object despite the error.
+      return json({ error: "No se pudo confirmar la carga; la limpieza quedó programada." }, 503);
+    }
     uploadedPath = path;
     const { data, error } = await ctx.admin.from("time_capsule_media").insert({
       id: attachmentId, capsule_id: capsuleId, memorial_id: id, owner_id: ctx.user.id,
@@ -110,13 +118,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (error || !data) {
       const { data: existing, error: lookupError } = await ctx.admin.from("time_capsule_media")
         .select("id,mime_type,byte_size,sha256,created_at").eq("id", attachmentId).eq("owner_id", ctx.user.id).maybeSingle();
-      if (!lookupError && existing) { uploadedPath = null; return json({ attachment: existing }, 201); }
-      // A failed metadata write must not leave a reachable orphan. Keep it private if cleanup fails.
-      const { error: cleanupError } = await ctx.admin.storage.from("time-capsule-media").remove([path]);
-      if (!cleanupError) uploadedPath = null;
-      return json({ error: "No se pudo registrar el archivo multimedia." }, 503);
+      if (!lookupError && existing) {
+        await ctx.admin.rpc("confirm_time_capsule_media_upload", { p_storage_path: path });
+        uploadedPath = null;
+        return json({ attachment: existing }, 201);
+      }
+      // Leave the upload intent for the leased worker; do not depend on a best-effort delete.
+      uploadedPath = null;
+      return json({ error: "No se pudo registrar el archivo; la limpieza quedó programada." }, 503);
     }
+    const { error: confirmError } = await ctx.admin.rpc("confirm_time_capsule_media_upload", { p_storage_path: path });
     uploadedPath = null;
+    if (confirmError) {
+      // Claim RPC reconciles stale upload intents against committed metadata.
+      return json({ attachment: data, cleanup_pending: true }, 201);
+    }
     return json({ attachment: data }, 201);
   } catch {
     if (uploadedPath && admin) {
@@ -147,15 +163,18 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     if (lookupError) return json({ error: "No se pudo consultar el archivo." }, 503);
     if (!item) return json({ error: "No se encontró el archivo propio." }, 404);
 
-    // Remove the private object first. If Storage fails, metadata remains intact and
-    // the owner can safely retry; never report deletion before Storage confirms it.
-    const { error: storageError } = await ctx.admin.storage.from("time-capsule-media").remove([item.storage_path]);
-    if (storageError) return json({ error: "No se pudo eliminar el archivo privado; podés reintentar." }, 503);
-
+    const { data: cleanupId, error: enqueueError } = await ctx.admin.rpc("enqueue_time_capsule_media_storage_cleanup", {
+      p_owner_id: ctx.user.id, p_memorial_id: id, p_capsule_id: capsuleId,
+      p_storage_path: item.storage_path, p_reason: "attachment_delete"
+    });
+    if (enqueueError || !cleanupId) return json({ error: "No se pudo registrar la limpieza durable; el archivo no se modificó." }, 503);
     const { error: deleteError } = await ctx.admin.from("time_capsule_media").delete()
       .eq("id", item.id).eq("capsule_id", capsuleId).eq("memorial_id", id).eq("owner_id", ctx.user.id);
-    if (deleteError) return json({ error: "El archivo fue retirado del almacenamiento; reintentá para completar la limpieza del registro." }, 503);
-    return json({ deleted: true });
+    if (deleteError) {
+      // The tombstone is harmless: the worker can detect metadata and cancel stale intents.
+      return json({ error: "No se pudo completar la eliminación del registro; la operación puede reintentarse." }, 503);
+    }
+    return json({ deleted: true, cleanup_pending: true });
   } catch {
     return json({ error: "No se pudo eliminar el archivo privado." }, 503);
   }
