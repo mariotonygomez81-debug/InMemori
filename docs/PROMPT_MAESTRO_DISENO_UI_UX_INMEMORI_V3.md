@@ -2492,3 +2492,9 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - La navegación rápida móvil/tablet usa cuatro columnas en una sola fila y Playwright valida altura <=100 px a 390/625/768/1023, sin overflow horizontal y footer visible por encima de la barra fija al terminar el scroll. El contenido mantiene CTA Elegir Legado hacia `/checkout/legado`, límites y claims correctos.
 - Hito 361 queda cerrado. No se detectó otro defecto visual reproducible en el alcance validado. No se crea asset gráfico: la solución es estructural; reservar Canva/Figma para piezas de marca/ilustración que realmente deban producirse e integrarse.
 - Mantener baseline UI/global **77,43%**; una corrección responsive y su cobertura de regresión no se contabilizan como nueva capacidad funcional.
+
+
+## HITO 363 — estado activo y semántica accesible de navegación (2027-01-02)
+- La navegación pública debe identificar semánticamente el destino actual mediante `aria-current="page"` tanto en la barra rápida móvil/tablet como en la navegación principal de escritorio.
+- El componente actual ya implementa ese atributo para el elemento activo. Mantener la implementación y protegerla con una aserción Playwright específica en la pantalla Cápsulas del Tiempo para los viewports 390, 625, 768, 1023 y 1440 px.
+- No cambiar estilos ni crear assets si la revisión no demuestra un defecto visual; la prioridad es estado accesible y regresión automatizada. No incrementar UI/global por cobertura de test aislada; baseline **77,43%** hasta validar CI y evidencia.
