@@ -5342,3 +5342,12 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - El artefacto visual del run #53221182202 no contenía capturas de Cápsulas del Tiempo; por tanto no acreditaba el requisito visual de Hito 359.
 - Añadir una prueba Playwright dedicada que recorra la promoción en Inicio y la pantalla «Cápsulas del tiempo» en 390, 625, 768, 1023 y 1440 px; validar CTA real a /checkout/legado, inclusión en Legado, límites publicados y ausencia de overflow; guardar capturas separadas de Inicio y de la pantalla de cápsulas.
 - Mantener baseline 77,43% hasta que el nuevo workflow cierre SUCCESS y se inspeccionen las capturas reales del artefacto. No desplegar ni cambiar Render sin autorización concreta.
+
+
+## HITO 361 — revisión visual y corrección de navegación rápida (2027-01-02)
+- Los workflows #53222663181 y #53222659657 terminaron SUCCESS. Se descargó e inspeccionó el artefacto public-visual #18434692152 con capturas reales de Playwright para Inicio y Cápsulas del Tiempo en 390, 625, 768, 1023 y 1440 px.
+- Defecto visual reproducible: la barra rápida fija tenía cuatro destinos y solo tres columnas, por lo que el cuarto destino caía a una segunda fila y aumentaba innecesariamente la superposición sobre el contenido visible en tamaños <=1023 px.
+- Corregir a cuatro columnas y añadir aserciones responsive de cuatro columnas, altura máxima de la barra y visibilidad del footer al llegar al final de la página.
+- La corrección está en main: CSS commit b847aac80241eae049848bae321fbf3ab630d366; prueba commit fc08e90eee23720d9e7f3b859742d2588551ec9e.
+- CI posterior a la corrección (#53223775166 visual, #53223775186 checks comerciales) sigue IN_PROGRESS al registrar esta nota. No afirmar cierre de regresión hasta inspeccionar el artefacto posterior y confirmar ambos SUCCESS.
+- No se modificó Render ni se desplegó. Mantener baseline global **77,43%** hasta CI verde y evidencia final inspeccionada.
