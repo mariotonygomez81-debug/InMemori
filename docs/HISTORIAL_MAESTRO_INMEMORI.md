@@ -12306,3 +12306,16 @@ La cifra de la suite en la entrada de cierre se precisa con el log del workflow 
 **Verificación requerida:** contrato automatizado para deduplicación, reintento de cinco segundos, refresh al recuperar visibilidad y limpieza del timer; TypeScript, suite, ESLint y build mediante CI de aplicación. La evidencia estática no equivale a E2E de navegador real. Alcance: sin escrituras/migraciones Supabase remotas y sin cambios/despliegues Render.
 
 **Matriz ponderada:** baseline heredado **77,55%**. El incremento solo se reconocerá si la ejecución CI terminal confirma las pruebas del nuevo comportamiento; no sumar puntos por documentación o por el mero push. Si CI aprueba, Multimedia y workers sube de 66,9 a 67,1 (+0,2) con peso del 10%, elevando el global a **77,57%**. Si CI falla o queda incompleto, conservar 77,55% y dejar el hito abierto.
+
+
+### HITO 379 — corrección de regresión y verificación CI pendiente (2027-01-02)
+
+**Continuidad:** se leyó main y se comprobó que Hito 378 añadió renovación resiliente de enlaces privados en TimeCapsuleMedia: promesa compartida para deduplicar refresh simultáneos, reintento cada cinco segundos ante fallo transitorio, renovación inmediata al recuperar visibilidad y limpieza del timer/listener al desmontar.
+
+**Incidencia detectada:** el workflow de aplicación #53312323004 falló en una sola prueba (572 pass, 1 fail). El fallo no era del componente ni de Storage: tests/time-capsule-multimedia.test.ts esperaba el callback síncrono antiguo window.setTimeout(() => { void refresh(); }), mientras el componente ya utilizaba window.setTimeout(async () => { ... }) para inspeccionar el resultado y reintentar. El workflow Supabase local #53312322718 terminó SUCCESS. No se realizaron escrituras remotas ni cambios en Render.
+
+**Corrección en main:** commit 21ecf5c176b985a3d3a1f59991f154e57b121e38; la aserción ahora verifica el callback asíncrono real. Se conservaron las aserciones independientes de reintento, visibilidad, listener, limpieza del temporizador y deduplicación. No se modificó la lógica de producto.
+
+**Estado de evidencia:** al consultar el commit correctivo, GitHub todavía no exponía un workflow de aplicación asociado ni status checks; por ello no se afirma que el CI haya pasado. No se despachó ni reintentó ningún workflow manualmente. Hito 378 no se declara cerrado hasta disponer de CI terminal exitoso. Hito 379 permanece abierto.
+
+**Matriz ponderada:** mantener 77,55%. La corrección de una prueba no añade capacidad de usuario ni puntos. No incrementar el porcentaje por commits documentales, test-only o CI. Supabase remoto permanece sin escrituras/migraciones; Render sin cambios/despliegues; docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece intacto.
