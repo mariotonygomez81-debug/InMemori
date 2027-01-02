@@ -143,7 +143,7 @@ test("capsule manager isolates snapshots and pending operations when the memoria
 
 test("capsules may be created without text when multimedia is the content", () => {
   assert.equal(timeCapsuleCreateSchema.safeParse({title:"Un recuerdo para el futuro",message:"",unlockDate:future}).success,true);
-  assert.equal(timeCapsuleCreateSchema.safeParse({title:"Un recuerdo para el futuro",unlockDate:future}).success,false);
+  assert.equal(timeCapsuleCreateSchema.safeParse({title:"Un recuerdo para el futuro",unlockDate:future}).success,true);\n  assert.equal(timeCapsuleCreateSchema.parse({title:"Un recuerdo para el futuro",unlockDate:future}).message,"");
   const ownerUi=readFileSync("src/components/memorials/MemorialTimeCapsulesManager.tsx","utf8");
   const migration=readFileSync("supabase/migrations/20270102020000_time_capsule_media_first.sql","utf8");
   assert.match(ownerUi,/if\(!title\.trim\(\)\|\|!unlockAt\)return/);
