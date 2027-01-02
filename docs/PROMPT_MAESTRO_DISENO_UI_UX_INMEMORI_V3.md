@@ -2621,3 +2621,12 @@ El componente TimeCapsuleMedia usa un callback asíncrono en window.setTimeout p
 ### HITO 380 — consistencia de la prueba de temporización multimedia (2027-01-02)
 
 La prueba de renovación de TimeCapsuleMedia debe reflejar el diseño real del temporizador: la función `schedule` recibe segundos y realiza internamente la conversión a milisegundos. Verificar ambas responsabilidades por separado para evitar una expresión de test acoplada a una implementación distinta. No se introdujo ningún cambio visual ni de interfaz en este hito, por lo que no corresponde aumentar UI/UX. El CI de aplicación #53314706166 y Supabase local #53314706060 seguían sin resultado terminal al registrar la entrada. No afirmar cierre ni evidencia visual de navegador hasta completar la validación correspondiente. Baseline global 77,55%.
+
+
+### HITO 381 — cierre de CI sin cambio visual (2027-01-02)
+
+La corrección de la prueba de temporización multimedia quedó validada por CI de aplicación #53315675253 SUCCESS y Supabase local #53315675238 SUCCESS. No hubo cambio de interfaz ni evidencia visual nueva; UI/UX y el baseline global **77,55%** permanecen sin variación. Hito 381 cerrado.
+
+### HITO 382 — continuidad de acceso multimedia en la vista pública (2027-01-02)
+
+PublicTimeCapsuleMedia renueva enlaces firmados de corta duración antes de expirar, al recuperar visibilidad y tras fallos transitorios; deduplica renovaciones concurrentes y evita aplicar respuestas antiguas cuando cambia el slug. Se conserva el renderizado de imagen, vídeo, audio y PDF sin autoplay, el consentimiento de publicación y el aislamiento por public_ref. La validación actual es contractual/automatizada; no se declara E2E de navegador ni evidencia visual móvil/escritorio. Mantener la puntuación UI/UX sin cambios. El incremento global queda condicionado a CI terminal satisfactorio.
