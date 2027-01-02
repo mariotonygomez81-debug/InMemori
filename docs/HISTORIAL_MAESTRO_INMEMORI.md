@@ -11862,3 +11862,23 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 
 - La ejecución #53236503396 confirmó TypeScript y contratos específicos de cápsulas, cifrado/adjuntos privados y Support Center SUCCESS, pero la suite amplia detectó dos aserciones de inventario histórico todavía fijadas en 71: `tests/admin-console.test.ts` y `tests/notifications.test.ts`. Se actualizó el conteo esperado a 72 en esos contratos (commits `97f0484`, `b6c0a25`); no se alteraron los tests funcionales ni se redujo cobertura.
 - El nuevo workflow automático #53236634629 sobre `97f0484` estaba QUEUED al último registro. Falta observar el run que incluya también `b6c0a25`; no se ejecutó retry manual. Hito 367 sigue abierto hasta suite completa, ESLint, build y validación de migración.
+
+
+
+### 2027-01-02 — Hito 368: eliminación segura de multimedia en cápsulas
+
+**Baseline ponderado de entrada:** 77,43%. Se conserva hasta que la evidencia funcional y el inventario ponderado permitan justificar un incremento.
+
+**Objetivo:** cerrar una brecha de ciclo de vida detectada al revisar Hito 367: los adjuntos privados podían cargarse y visualizarse, pero la interfaz no ofrecía eliminación individual y la eliminación de una cápsula podía borrar sus metadatos en cascada sin retirar primero los objetos del bucket privado.
+
+**Cambios implementados en `main`:**
+- `src/app/api/memorials/[id]/time-capsules/[capsuleId]/attachments/route.ts`: endpoint DELETE con validación UUID/body limitado, autenticación y verificación de titularidad, cápsula aún bloqueada, lookup owner-scoped y retirada del objeto privado antes de borrar metadatos. Ante fallo de Storage se conserva el registro y se devuelve error retryable; no se confirma un borrado no observado.
+- `src/components/memorials/TimeCapsuleMedia.tsx`: acción accesible de eliminación por adjunto, confirmación explícita, estado ocupado, mensaje de resultado y refresco de estado ante error.
+- `src/app/api/memorials/[id]/time-capsules/route.ts`: al eliminar una cápsula, consulta y retira primero todos sus objetos de `time-capsule-media`; si Storage falla, conserva la cápsula para reintentar y no ejecuta la eliminación en cascada.
+- `tests/time-capsule-multimedia.test.ts`: contratos para autorización y orden de eliminación Storage→metadatos, comportamiento retryable y limpieza antes de la cascada. El archivo ya forma parte de `npm run test:preview`.
+
+**Commits:** `5dbbd8d` (API DELETE), `e2bf248` (UI), `bb72789` y `9bc3a33` (pruebas), `8065cf3` (limpieza al borrar cápsula), `d73888a` (imports estáticos).
+
+**Verificación:** CI automático posterior a los commits debe confirmar TypeScript, suite multimedia, ESLint y build. No se declara todavía verificación de ejecución real con Supabase Storage ni entrega real a destinatarios. No se aplicó ninguna migración ni se escribió en Supabase remoto. No se desplegó ni modificó Render.
+
+**Pendientes P0/P1:** ampliar pruebas de handlers con mocks de Supabase/Storage (incluyendo fallo de Storage, fallo DB posterior, no titular y cápsula liberada); validar la liberación programada de cápsulas con PostgreSQL efímero y revisar que la experiencia de entrega multimedia a destinatarios esté conectada a un canal autorizado. Los canales externos continúan cerrados hasta verificación y consentimiento del destinatario; no afirmar entrega operativa por tener jobs o interfaz.
