@@ -32,6 +32,7 @@ RENDER_STALE = positive_int("RENDER_HEARTBEAT_STALE_SECONDS", 2700)
 YOUTUBE_STALE = positive_int("YOUTUBE_HEARTBEAT_STALE_SECONDS", 900)
 ACCOUNT_DELETION_STALE = positive_int("ACCOUNT_DELETION_HEARTBEAT_STALE_SECONDS", 120)
 MEMORIAL_AUDIO_CLEANUP_STALE = positive_int("MEMORIAL_AUDIO_CLEANUP_HEARTBEAT_STALE_SECONDS", 120)
+TIME_CAPSULE_MEDIA_CLEANUP_STALE = positive_int("TIME_CAPSULE_MEDIA_CLEANUP_HEARTBEAT_STALE_SECONDS", 120)
 RESTART_BASE = positive_float("WORKER_RESTART_BASE_SECONDS", 2)
 RESTART_MAX = positive_float("WORKER_RESTART_MAX_SECONDS", 60)
 RESTART_STORM_LIMIT = positive_int("WORKER_RESTART_STORM_LIMIT", 10)
@@ -45,8 +46,9 @@ WORKERS = {
     "youtube": ["-u", "-m", "workers.youtube_upload_worker"],
     "account-deletion": ["-u", "-m", "workers.account_deletion_worker"],
     "memorial-audio-cleanup": ["-u", "-m", "workers.memorial_audio_cleanup_worker"],
+    "time-capsule-media-cleanup": ["-u", "-m", "workers.time_capsule_media_cleanup_worker"],
 }
-STALE_LIMITS = {"render": RENDER_STALE, "youtube": YOUTUBE_STALE, "account-deletion": ACCOUNT_DELETION_STALE, "memorial-audio-cleanup": MEMORIAL_AUDIO_CLEANUP_STALE}
+STALE_LIMITS = {"render": RENDER_STALE, "youtube": YOUTUBE_STALE, "account-deletion": ACCOUNT_DELETION_STALE, "memorial-audio-cleanup": MEMORIAL_AUDIO_CLEANUP_STALE, "time-capsule-media-cleanup": TIME_CAPSULE_MEDIA_CLEANUP_STALE}
 LOG = logging.getLogger("inmemori.supervisor")
 
 
