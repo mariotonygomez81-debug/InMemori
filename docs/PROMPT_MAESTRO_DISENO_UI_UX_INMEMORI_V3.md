@@ -2541,3 +2541,11 @@ La captura responsive debe esperar a que termine la transición CSS del botón d
 ## Cápsulas de tiempo multimedia — criterio de interfaz (Hito 367)
 
 La experiencia de cápsulas debe permitir combinar texto, fotografías/imágenes, vídeo, audio y documentos compatibles dentro de una misma cápsula. El gestor debe ofrecer un selector de archivos accesible, estado de carga, errores recuperables y una lista visual diferenciada por tipo de medio. Las imágenes se visualizan con proporción conservada; vídeo y audio usan controles nativos accesibles y no se reproducen automáticamente; los PDF se abren mediante enlaces seguros. Mostrar tamaño, tipo y límites antes de cargar, respetar teclado, foco visible, contraste WCAG AA y prefers-reduced-motion. No mostrar URLs privadas persistentes ni simular disponibilidad cuando el bucket o la migración no estén habilitados. Los adjuntos no heredan consentimiento de publicación: cualquier exposición pública o entrega a destinatarios exige autorización y una proyección segura independiente.
+
+
+
+## Hito 368 — gestión multimedia de cápsulas
+- Cada adjunto debe mostrar su tipo y tamaño, controles nativos adecuados para imagen, vídeo, audio y PDF y una acción de eliminación claramente identificable.
+- La eliminación debe requerir confirmación y comunicar estados de proceso, éxito y error/reintento mediante mensajes accesibles; no ocultar archivos cuando el servidor no confirma la operación.
+- Deshabilitar gestión de adjuntos cuando la cápsula ya no admita cambios. Mantener contraste AA, foco visible, navegación por teclado y diseño adaptable a móvil/escritorio.
+- No mostrar un control de envío/entrega como operativo si el canal real no está verificado.
