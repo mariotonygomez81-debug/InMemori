@@ -27,12 +27,12 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const refreshInFlight = useRef<Promise<boolean> | null>(null);
+  const refreshInFlight = useRef<{ endpoint: string; promise: Promise<boolean> } | null>(null);
   const requestVersion = useRef(0);
   const endpoint = `/api/public/memorials/${encodeURIComponent(slug)}/time-capsule-media`;
 
   const refresh = useCallback(async (): Promise<boolean> => {
-    if (refreshInFlight.current) return refreshInFlight.current;
+    if (refreshInFlight.current?.endpoint === endpoint) return refreshInFlight.current.promise;
     const version = ++requestVersion.current;
     const pending = (async () => {
       try {
@@ -55,11 +55,12 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
         return false;
       }
     })();
-    refreshInFlight.current = pending;
+    const request = { endpoint, promise: pending };
+    refreshInFlight.current = request;
     try {
       return await pending;
     } finally {
-      if (refreshInFlight.current === pending) refreshInFlight.current = null;
+      if (refreshInFlight.current === request) refreshInFlight.current = null;
     }
   }, [endpoint]);
 
@@ -110,7 +111,7 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
         {capsule.message && <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{capsule.message}</p>}
         {!capsule.message && media.length > 0 && <p className="mt-3 text-sm leading-7 text-slate-600">Este recuerdo se conserva en formato multimedia.</p>}
         {media.length > 0 && <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Archivos multimedia de la cápsula">
-          {media.map(item => <li key={item.public_ref} className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
+          {media.map(item => <li key={item.url} className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
             {item.mime_type.startsWith("image/") && <img src={item.url} alt="Imagen publicada en la cápsula" className="max-h-64 w-full rounded-md object-contain" />}
             {item.mime_type.startsWith("video/") && <video controls preload="none" className="max-h-64 w-full rounded-md" src={item.url}>Tu navegador no puede reproducir este vídeo.</video>}
             {item.mime_type.startsWith("audio/") && <audio controls preload="none" className="w-full" src={item.url}>Tu navegador no puede reproducir este audio.</audio>}
