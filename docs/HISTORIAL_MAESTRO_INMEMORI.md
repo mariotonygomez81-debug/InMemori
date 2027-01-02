@@ -11814,3 +11814,12 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - La revisión confirma: autenticación y ownership de compra, estado paid y retención vigente, límites y detección MIME, SHA-256, URLs firmadas de 60 segundos, tombstone durable previo a borrar metadatos/Storage, confirmación de ausencia del objeto antes del ACK, lease token-fenced y reintentos con backoff.
 - No se demostró un nuevo defecto P0/P1 en este alcance. No se cambió código por sospecha ni se confundió el test con una prueba de Storage binario remoto.
 - Sin escrituras/migraciones remotas de Supabase, sin cambios ni despliegue de Render. Mejoras Futuras continúa solo lectura. Baseline ponderado global: **77,43%**.
+
+
+### Hito 366 — protección CSRF en operaciones autenticadas (2027-01-02)
+- Defecto P1 reproducible por inspección de contrato: cuatro POST de mutación con sesión de usuario carecían de la comprobación CSRF común antes de procesar la solicitud: `/api/checkout`, `/api/checkout/retry`, `/api/partner/claim-intake` y `/api/time-capsules/delivery-checkout`.
+- Se añadió `isCrossSiteMutation(request)` como guardia inicial en las cuatro rutas. Las solicitudes cross-site, Origin null o sin metadatos de origen/credenciales permitidas se rechazan con 403 antes del cuerpo, la sesión y cualquier mutación. Same-origin y credenciales explícitas de servidor mantienen el comportamiento admitido por el helper.
+- Pruebas nuevas en `tests/csrf-api-coverage.test.ts`: cobertura de los cuatro endpoints y de los casos cross-origin, null-origin, ausencia de metadatos, same-origin, Bearer y webhook firmado. El test se incorporó al script `test:preview` en `package.json`.
+- Commits: checkout `2cb134f`; retry `4dc4a6d`; claim aliado `94ab1d4`; checkout cápsulas `ecbd6ee`; pruebas `24d0eeb`; inclusión de test en script `5b0cf0e`.
+- CI #53231935358, intento 1, SHA `5b0cf0e66a926ba6c7e07bf33eaba87529e7e63b`: TypeScript, contratos, suite de aplicación y ESLint SUCCESS; build Next.js aún IN_PROGRESS al registrar. Pendiente inspeccionar el resultado terminal.
+- No Render deploy/config changes; no Supabase remote writes/migrations. Mejoras Futuras sin cambios. Baseline **77,43%**; el cambio reduce riesgo y no añade una función final de usuario.
