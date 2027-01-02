@@ -12319,3 +12319,13 @@ La cifra de la suite en la entrada de cierre se precisa con el log del workflow 
 **Estado de evidencia:** al consultar el commit correctivo, GitHub todavía no exponía un workflow de aplicación asociado ni status checks; por ello no se afirma que el CI haya pasado. No se despachó ni reintentó ningún workflow manualmente. Hito 378 no se declara cerrado hasta disponer de CI terminal exitoso. Hito 379 permanece abierto.
 
 **Matriz ponderada:** mantener 77,55%. La corrección de una prueba no añade capacidad de usuario ni puntos. No incrementar el porcentaje por commits documentales, test-only o CI. Supabase remoto permanece sin escrituras/migraciones; Render sin cambios/despliegues; docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece intacto.
+
+### HITO 380 — precisión del contrato de programación de renovación multimedia (2027-01-02)
+
+**Diagnóstico basado en log:** el workflow de aplicación #53314518303 ejecutó 573 pruebas: 572 aprobadas y 1 fallida. El fallo estaba en la aserción de `tests/time-capsule-multimedia.test.ts`: exigía que `Math.max(5, nextExpiry - 10)` incluyera `* 1000`, pero el código divide correctamente la operación en dos pasos: programa los segundos mediante `schedule(Math.max(5, nextExpiry - 10))` y convierte internamente con `Math.max(1, delaySeconds) * 1000`. No era una regresión del componente ni del callback asíncrono.
+
+**Corrección en main:** commit `c7994b4e7ca52fda81679be8924d1af8deeacf0e`. Se reemplazó la aserción incorrecta por dos verificaciones alineadas con el contrato implementado. No se modificó código de producto ni se redujo cobertura funcional.
+
+**CI:** nueva ejecución de aplicación #53314706166 en cola y E2E Supabase local #53314706060 pendiente al momento del registro. El workflow local anterior #53314518339 y keepalive #53314518473 seguían en curso; no se ejecutó ningún despacho/reintento manual. Cierre condicionado a CI terminal. No se realizaron escrituras/migraciones Supabase remotas ni cambios/despliegues Render.
+
+**Matriz ponderada:** mantener **77,55%**. Una corrección de test no agrega capacidad de usuario ni justifica aumento. Mejoras Futuras permanece intacto.
