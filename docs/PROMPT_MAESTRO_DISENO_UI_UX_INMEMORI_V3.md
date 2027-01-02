@@ -2477,3 +2477,11 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - La prueba debe recorrer ambos estados a 390, 625, 768, 1023 y 1440 px; validar que el menú móvil y la navegación desktop abren la sección correcta, que el CTA Elegir Legado conduce a /checkout/legado y que no existe overflow horizontal.
 - Las capturas de Inicio y de la pantalla de cápsulas se guardan con nombres diferenciados dentro del artefacto public-visual.
 - Mantener baseline UI/global sin cambios hasta inspeccionar el artefacto nuevo y confirmar CI SUCCESS. No considerar un build verde como sustituto de evidencia visual específica.
+
+
+## HITO 361 — ajuste responsive de navegación rápida (2027-01-02)
+- La inspección visual Playwright confirma que Inicio y Cápsulas del Tiempo se renderizan en 390, 625, 768, 1023 y 1440 px, con identidad editorial verde profundo, alabastro y dorado, jerarquía serif y CTA comercial legible.
+- Se detectó que la barra rápida fija usaba tres columnas para cuatro destinos, creando una segunda fila innecesaria y un overlay alto en tamaños <=1023 px.
+- Ajustar a cuatro columnas; validar altura máxima 100 px, capturas viewport y footer visible por encima de la barra al final del scroll.
+- No se crea asset gráfico nuevo para este ajuste estructural. Para futuras piezas gráficas de marca, emplear Canva y complementos de diseño pertinentes (incluido Figma) y verificar integración real con el producto.
+- Mantener baseline UI/global 77,43% hasta CI SUCCESS y revisión de las capturas nuevas.
