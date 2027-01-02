@@ -12239,3 +12239,20 @@ El porcentaje se mantiene en **77,48%**: CI y smoke confirman empaquetado, arran
 **Entorno y límites:** no se necesitó una migración nueva ni una escritura remota; la migración existente `20270102020000_time_capsule_media_first.sql` ya acepta mensaje vacío. No se aplicó ninguna migración ni se hicieron escrituras en Supabase remoto. Render permaneció sin cambios ni despliegues; un workflow automático Render keepalive #53304102700 quedó pendiente tras el push, sin acción manual. No se declara habilitado Storage remoto ni entrega a terceros.
 
 **Matriz ponderada:** se reconoce +0,5 puntos en Multimedia y workers (66,2 → 66,7), al completar y verificar la creación de cápsulas con contenido exclusivamente multimedia. UI/UX, Historias y memoriales, Administración, Auth y privacidad, Comercio y pagos, B2B e Infraestructura e integraciones no cambian. Con pesos históricos, el aporte global pasa de 77,48% a **77,53%** (+0,05 puntos porcentuales). Hito 376 cerrado con evidencia de CI; Mejoras Futuras permanece intacto y solo lectura.
+
+
+### HITO 376 — desglose de la matriz ponderada
+
+| Área | Peso | Puntuación | Aporte |
+|---|---:|---:|---:|
+| UI/UX | 15% | 89,6 | 13,440 |
+| Historias y memoriales | 20% | 85,0 | 17,000 |
+| Administración | 15% | 85,4 | 12,810 |
+| Auth y privacidad | 10% | 71,1 | 7,110 |
+| Comercio y pagos | 10% | 65,0 | 6,500 |
+| B2B | 10% | 70,0 | 7,000 |
+| Multimedia y workers | 10% | 66,7 | 6,670 |
+| Infraestructura e integraciones | 10% | 70,0 | 7,000 |
+| **Total** | **100%** | | **77,530% = 77,53%** |
+
+El aumento frente a 77,48% procede exclusivamente del área Multimedia y workers (+0,5 en su puntuación de área, con peso del 10% = +0,05 global). La matriz conserva los pesos vigentes y no suma puntos por CI, documentación ni hardening aislado.
