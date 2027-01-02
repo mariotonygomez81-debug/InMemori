@@ -5423,3 +5423,12 @@ La inspección de las capturas de viewport mostró que la imagen podía tomarse 
 
 ### Hito 368 — cápsulas multimedia sin texto obligatorio
 Una cápsula puede contener únicamente fotografías, vídeos, audios o PDF: título y fecha de apertura siguen siendo obligatorios, pero el mensaje escrito es opcional. La UI, el esquema Zod y la función SQL segura deben aceptar este caso de forma coherente. La creación conserva todos los controles de titularidad, elegibilidad del plan, cupo y fecha futura.
+
+
+## HITO 374 — Worker supervisado de limpieza de multimedia de cápsulas
+
+El ciclo de vida de los adjuntos multimedia de cápsulas debe incluir un worker de limpieza durable para la cola `time_capsule_media_storage_cleanup`, integrado al supervisor general. El worker debe reutilizar los RPC con lease y token fencing existentes, eliminar únicamente objetos con paths validados, confirmar su ausencia en Storage antes del ACK y liberar el lease con backoff ante errores. Debe publicar heartbeat/estado independiente y reiniciarse sin afectar a los demás workers.
+
+**Fail-closed obligatorio:** el worker arranca en modo heartbeat-only y no crea cliente Supabase ni realiza consultas, escrituras o llamadas Storage mientras no estén activados simultáneamente `INMEMORI_TIME_CAPSULE_MEDIA_STORAGE_READY=true` y `INMEMORI_TIME_CAPSULE_MEDIA_CLEANUP_ENABLED=true`. La habilitación exige bucket y migraciones aplicados y verificados en el entorno correspondiente, además de autorización explícita para ese entorno. No configurar esos flags ni habilitar el worker durante una etapa que prohíba escrituras remotas.
+
+La cobertura debe verificar ambos flags, cero I/O con la compuerta cerrada, un lote acotado cuando esté abierta, heartbeat, supervisión, reinicio y ausencia confirmada antes de ACK. No declarar la limpieza productiva disponible por pruebas simuladas o locales.
