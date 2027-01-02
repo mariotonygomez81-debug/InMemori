@@ -122,6 +122,16 @@ export async function DELETE(request:Request,{params}:{params: Promise<{ id: str
   try {
     const result=await ownerContext(id);if(result.response)return result.response;
     const ctx=result.context!;
+    // A capsule cascade deletes media metadata, so remove its private Storage
+    // objects first. On any Storage failure keep the capsule and metadata retryable.
+    const {data:media,error:mediaError}=await ctx.admin.from("time_capsule_media")
+      .select("storage_path").eq("capsule_id",capsuleId).eq("memorial_id",ctx.memorial.id).eq("owner_id",ctx.user.id);
+    if(mediaError) return json({error:"No se pudo verificar el almacenamiento multimedia de la cápsula."},503);
+    const paths=(media??[]).map(item=>item.storage_path).filter((path):path is string=>typeof path==="string"&&path.length>0);
+    if(paths.length){
+      const {error:storageError}=await ctx.admin.storage.from("time-capsule-media").remove(paths);
+      if(storageError) return json({error:"No se pudo retirar todo el contenido multimedia; la cápsula sigue disponible para reintentar."},503);
+    }
     const {data,error}=await ctx.admin.rpc("delete_time_capsule_secure",{
       p_capsule_id:capsuleId,p_memorial_id:ctx.memorial.id,p_owner_id:ctx.user.id
     });
