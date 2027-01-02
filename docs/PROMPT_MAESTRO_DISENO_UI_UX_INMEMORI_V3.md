@@ -2498,3 +2498,7 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - La navegación pública debe identificar semánticamente el destino actual mediante `aria-current="page"` tanto en la barra rápida móvil/tablet como en la navegación principal de escritorio.
 - El componente actual ya implementa ese atributo para el elemento activo. Mantener la implementación y protegerla con una aserción Playwright específica en la pantalla Cápsulas del Tiempo para los viewports 390, 625, 768, 1023 y 1440 px.
 - No cambiar estilos ni crear assets si la revisión no demuestra un defecto visual; la prioridad es estado accesible y regresión automatizada. No incrementar UI/global por cobertura de test aislada; baseline **77,43%** hasta validar CI y evidencia.
+
+
+### Hito 363 — evidencia visual sincronizada con el estado accesible
+La captura responsive debe esperar a que termine la transición CSS del botón de navegación activo antes de evaluar la apariencia final. La prueba Playwright ahora espera el fondo seleccionado `rgb(32, 59, 50)` y confirma que Inicio no conserva `aria-current` al visitar Cápsulas. No considerar la inspección visual cerrada hasta revisar el artefacto de la nueva ejecución.
