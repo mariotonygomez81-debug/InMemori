@@ -1,0 +1,59 @@
+name: Time capsule multimedia PostgreSQL integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/019_secure_time_capsules.sql"
+      - "supabase/migrations/20270102010000_time_capsule_multimedia.sql"
+      - "supabase/migrations/20270102020000_time_capsule_media_first.sql"
+      - "supabase/migrations/20270102030000_time_capsule_public_media_projection.sql"
+      - "tests/postgres/time-capsule-media-fixture.sql"
+      - "tests/postgres/time-capsule-media-integration.sql"
+      - ".github/workflows/time-capsule-media-postgres.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/019_secure_time_capsules.sql"
+      - "supabase/migrations/20270102010000_time_capsule_multimedia.sql"
+      - "supabase/migrations/20270102020000_time_capsule_media_first.sql"
+      - "supabase/migrations/20270102030000_time_capsule_public_media_projection.sql"
+      - "tests/postgres/time-capsule-media-fixture.sql"
+      - "tests/postgres/time-capsule-media-integration.sql"
+      - ".github/workflows/time-capsule-media-postgres.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inmemori_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d inmemori_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create isolated fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d inmemori_test -v ON_ERROR_STOP=1 -f tests/postgres/time-capsule-media-fixture.sql
+      - name: Apply migrations and verify scheduled public multimedia lifecycle
+        env:
+          PGPASSWORD: postgres
+        run: psql -h 127.0.0.1 -U postgres -d inmemori_test -v ON_ERROR_STOP=1 -f tests/postgres/time-capsule-media-integration.sql
