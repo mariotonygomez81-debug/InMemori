@@ -11722,3 +11722,20 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 ### HITO 358 — cierre final de App-checks
 
 - App-checks #53206742045 cerró SUCCESS el 2027-01-01T22:07:32Z. Next.js production build también terminó SUCCESS. Quedan verdes los dos workflows funcionales disparados automáticamente por el commit de pruebas: #53206742002 y #53206742045.
+
+
+## HITO 359 — promoción de Cápsulas del Tiempo en la landing (2027-01-01)
+
+**Objetivo:** hacer visible en la página principal el valor agregado de Cápsulas del Tiempo y explicar de forma honesta cómo se contrata y se utiliza.
+
+**Lectura rectora:** se consultaron los cuatro documentos maestros en main. PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md permanece sin cambios y en solo lectura. Se verificó el código real de ModernLandingShell, el catálogo comercial, MemorialTimeCapsulesManager y el editor de creación.
+
+**Cambios en src/components/marketing/ModernLandingShell.tsx (commit de código ab79ce7dba4ae8b3e8946efdd622fc98bfbb7a68):**
+- Se añadió una sección destacada en Inicio, con propuesta emocional, privacidad, apertura programada y accesos a información/planes.
+- Se añadió una pantalla «Cápsulas del tiempo» a la navegación principal.
+- Se explicó el uso real: título, mensaje de hasta 5.000 caracteres, fecha/hora de apertura, hasta 10 cápsulas por homenaje, privacidad del titular y consentimiento independiente para publicar.
+- Se vinculó la contratación al checkout existente /checkout/legado y se resaltó Legado en la comparativa. No se creó precio ni compra de adicional inexistente.
+- Se aclaró que adjuntos y canales de entrega externos no forman parte del servicio tradicional actual y que este no debe confundirse con el flujo privado de entrega a destinatarios.
+- No se modificó el gestor de cápsulas ni Supabase remoto; no se ejecutaron migraciones, escrituras de datos, cambios de Render ni despliegue.
+
+**Evidencia/pendientes:** el cambio está comprometido en main; falta observar CI automático del commit y realizar evidencia visual real. Render AutoDeploy sigue OFF y la promoción no se considera publicada en la URL productiva. No se incrementa el porcentaje por código aún no desplegado/validado visualmente; baseline ponderado se conserva en **77,43%**.
