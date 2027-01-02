@@ -63,30 +63,31 @@ test("multimedia uploads enforce aggregate quotas and middleware body-size excep
 });
 
 
-test("owners can delete only their own locked-capsule media and Storage failure is retryable", () => {
+test("owners can delete only their own locked-capsule media through durable tombstones", () => {
   const api = readFileSync("src/app/api/memorials/[id]/time-capsules/[capsuleId]/attachments/route.ts", "utf8");
   const deletion = api.split("export async function DELETE")[1] ?? "";
   assert.ok(deletion.length > 0);
-  assert.match(deletion, /ownerContext\(id, capsuleId\)/);
-  assert.match(deletion, /eq\("owner_id", ctx\.user\.id\)/);
-  assert.match(deletion, /storage\.from\("time-capsule-media"\)\.remove\(\[item\.storage_path\]\)/);
-  assert.ok(deletion.indexOf('storage.from("time-capsule-media").remove([item.storage_path])') < deletion.indexOf('from("time_capsule_media").delete()'));
-  assert.match(deletion, /if \(storageError\) return json\(\{ error:/);
+  assert.match(deletion, /ownerContext\\(id, capsuleId\\)/);
+  assert.match(deletion, /eq\\("owner_id", ctx\\.user\\.id\\)/);
+  assert.match(deletion, /enqueue_time_capsule_media_storage_cleanup/);
+  assert.match(deletion, /p_reason: "attachment_delete"/);
+  assert.ok(deletion.indexOf("enqueue_time_capsule_media_storage_cleanup") < deletion.indexOf('from("time_capsule_media").delete()'));
   const media = readFileSync("src/components/memorials/TimeCapsuleMedia.tsx", "utf8");
   assert.match(media, /method: "DELETE"/);
-  assert.match(media, /attachmentId: item\.id/);
+  assert.match(media, /attachmentId: item\\.id/);
   assert.match(media, /Eliminar/);
-  assert.match(media, /setItems\(current => current\.filter/);
+  assert.match(media, /setItems\\(current => current\\.filter/);
 });
 
-
-test("deleting a capsule removes its private Storage objects before cascading media metadata", () => {
+test("deleting a capsule queues durable cleanup before cascading media metadata", () => {
   const api = readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts", "utf8");
   const deletion = api.split("export async function DELETE")[1] ?? "";
   assert.ok(deletion.length > 0);
   const mediaLookup = deletion.indexOf('from("time_capsule_media")');
-  const storageRemoval = deletion.indexOf('storage.from("time-capsule-media").remove(paths)');
+  const tombstone = deletion.indexOf("enqueue_time_capsule_media_storage_cleanup");
   const capsuleDelete = deletion.indexOf('rpc("delete_time_capsule_secure"');
-  assert.ok(mediaLookup >= 0 && storageRemoval > mediaLookup && capsuleDelete > storageRemoval);
-  assert.match(deletion, /if\(storageError\) return json/);
+  assert.ok(mediaLookup >= 0 && tombstone > mediaLookup && capsuleDelete > tombstone);
+  assert.match(deletion, /p_reason:"capsule_delete"/);
+  assert.doesNotMatch(deletion, /storage\\.from\\("time-capsule-media"\\)\\.remove/);
 });
+
