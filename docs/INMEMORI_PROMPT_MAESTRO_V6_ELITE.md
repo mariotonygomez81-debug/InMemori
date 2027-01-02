@@ -5409,3 +5409,13 @@ La inspección de las capturas de viewport mostró que la imagen podía tomarse 
 - Workflow #53231886383 SUCCESS, intento 1, commit `ecbd6eeb0b36b9b8411bac59ac9e3a114c86a2a1`: contratos de entrega privada, pruebas y migraciones sobre PostgreSQL efímero SUCCESS. Workflow de Docker runtime contract #53231886315 SUCCESS. El smoke de contenedor #53231935382 permanece complementario/en curso al cierre; no bloquea la verificación de los guards CSRF y no se interpreta como despliegue Render.
 - Corrección P1 cerrada: las cuatro rutas autenticadas de checkout/reclamación rechazan solicitudes cross-site antes de procesar sesión, cuerpo o efectos secundarios; pruebas cubren origen cross-site/null/ausente, same-origin y credenciales explícitas de servidor.
 - Documentación de cierre: `docs/INMEMORI_HITO_366_CIERRE.md`. Sin Render deploy/config changes y sin Supabase remoto writes/migrations. Mejoras Futuras intacto. Baseline global **77,43%**.
+
+
+
+## Hito 368 — ciclo de vida de adjuntos multimedia de cápsulas
+- La interfaz debe permitir eliminar individualmente un adjunto mientras la cápsula esté bloqueada; la operación requiere autenticación, titularidad verificada en servidor y confirmación del usuario.
+- El servidor debe retirar el objeto del bucket privado antes de borrar sus metadatos. Si Storage falla, conservar metadatos y ofrecer reintento; no confirmar una eliminación no verificada.
+- Al eliminar una cápsula completa, retirar todos sus objetos multimedia privados antes de ejecutar la eliminación DB en cascada. Ante un fallo parcial, conservar la cápsula y permitir reintento; nunca dejar que una cascada elimine metadatos mientras los objetos permanecen deliberadamente sin limpiar.
+- Las URLs firmadas son temporales y no sustituyen autorización de servidor. No exponer rutas internas de Storage ni secretos.
+- Las pruebas deben cubrir titular/no titular, estado bloqueado/liberado, eliminación individual, fallo de Storage, fallo DB y limpieza de todos los adjuntos al eliminar la cápsula.
+- La entrega programada a terceros requiere consentimiento explícito, canal verificado y adaptador real autorizado; no simular envío ni declarar entrega exitosa por crear un job.
