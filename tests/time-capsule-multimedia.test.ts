@@ -108,10 +108,10 @@ test("private media links renew before expiry and when a suspended tab becomes v
 
 test("private media URL renewal retries transient failures and deduplicates concurrent refreshes", () => {
   const media = readFileSync("src/components/memorials/TimeCapsuleMedia.tsx", "utf8");
-  assert.match(media, /useRef<Promise<boolean> \\| null>/);
-  assert.match(media, /if \\(refreshInFlight\\.current\\) return refreshInFlight\\.current/);
-  assert.match(media, /const renewed = await refresh\\(\\)/);
-  assert.match(media, /if \\(!disposed && !renewed\\) schedule\\(5\\)/);
-  assert.match(media, /if \\(timeout !== undefined\\) window\\.clearTimeout\\(timeout\\)/);
-  assert.match(media, /refresh\\(\\)\\.then\\(renewed =>/);
+  assert.ok(media.includes("useRef<Promise<boolean> | null>"));
+  assert.ok(media.includes("if (refreshInFlight.current) return refreshInFlight.current;"));
+  assert.ok(media.includes("const renewed = await refresh();"));
+  assert.ok(media.includes("if (!disposed && !renewed) schedule(5);"));
+  assert.ok(media.includes("if (timeout !== undefined) window.clearTimeout(timeout);"));
+  assert.ok(media.includes("void refresh().then(renewed => {"));
 });
