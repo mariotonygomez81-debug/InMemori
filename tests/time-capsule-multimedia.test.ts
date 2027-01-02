@@ -78,3 +78,15 @@ test("owners can delete only their own locked-capsule media and Storage failure 
   assert.match(media, /Eliminar/);
   assert.match(media, /setItems\(current => current\.filter/);
 });
+
+
+test("deleting a capsule removes its private Storage objects before cascading media metadata", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/route.ts", "utf8");
+  const deletion = api.split("export async function DELETE")[1] ?? "";
+  assert.ok(deletion.length > 0);
+  const mediaLookup = deletion.indexOf('from("time_capsule_media")');
+  const storageRemoval = deletion.indexOf('storage.from("time-capsule-media").remove(paths)');
+  const capsuleDelete = deletion.indexOf('rpc("delete_time_capsule_secure"');
+  assert.ok(mediaLookup >= 0 && storageRemoval > mediaLookup && capsuleDelete > storageRemoval);
+  assert.match(deletion, /if\(storageError\) return json/);
+});
