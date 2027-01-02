@@ -28,6 +28,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: time-capsule-storage-e2e
+  cancel-in-progress: true
+
 jobs:
   local-storage-e2e:
     runs-on: ubuntu-latest
