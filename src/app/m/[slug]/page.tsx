@@ -9,6 +9,7 @@ import PublicCondolenceBook, { type PublicCondolence } from "@/components/memori
 import MemorialShareActions from "@/components/memorials/MemorialShareActions";
 import { getRuntimeEnv } from "@/lib/runtime-env";
 import { InMemoriLogo } from "@/components/brand/InMemoriLogo";
+import PublicTimeCapsuleMedia from "@/components/memorials/PublicTimeCapsuleMedia";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -16,7 +17,7 @@ export const fetchCache = "force-no-store";
 
 type PublicPhoto = { path: string; sort_order: number };
 type PublicFamilyLink = { slug: string; full_name: string; category: "person" | "pet" | "historical"; relationship: string };
-type PublicTimeCapsule = { title: string; message: string; unlock_date: string; released_at: string };
+type PublicTimeCapsule = { capsule_key: string; title: string; message: string; unlock_date: string; released_at: string };
 const familyLabels: Record<string,string> = { parent: "Progenitor/a", child: "Hijo/a", spouse: "Cónyuge", sibling: "Hermano/a", grandparent: "Abuelo/a", grandchild: "Nieto/a", other: "Familiar" };
 const PUBLIC_CONDOLENCE_PAGE_SIZE = 50;
 type PublicMemorial = {
@@ -35,7 +36,7 @@ async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   if (!data) return null;
 
   const { data: capsules, error: capsulesError } = await supabase.from("public_memorial_time_capsules")
-    .select("title,message,unlock_date,released_at").eq("slug", slug).order("unlock_date", { ascending: true });
+    .select("title,message,unlock_date,released_at,capsule_key").eq("slug", slug).order("unlock_date", { ascending: true });
   if (capsulesError || !Array.isArray(capsules)) throw new Error("PUBLIC_MEMORIAL_CAPSULES_READ_FAILED");
 
   const { data: condolenceSettings, error: settingsError } = await supabase.from("public_memorial_condolence_settings")
@@ -175,15 +176,7 @@ export default async function PublicMemorialPage({ params }: { params: Promise<{
       {memorial.story_purpose === "memorial" && <PublicCondolenceBook slug={memorial.slug} messages={memorial.condolences} acceptingMessages={memorial.accepting_condolences}
         initialHasMore={memorial.condolence_has_more} initialNextOffset={memorial.condolence_next_offset} />}
 
-      {memorial.story_purpose === "legacy" && memorial.time_capsules.length > 0 && <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Mensajes que esperaron su momento</p>
-        <h2 id="time-capsules-title" className="mt-1 font-display text-2xl font-semibold">Cápsulas del tiempo</h2>
-        <ul className="mt-5 space-y-4">{memorial.time_capsules.map((capsule,index) => <li key={index} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:p-5">
-          <h3 className="font-display text-lg font-semibold">{capsule.title}</h3>
-          <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{capsule.message}</p>
-          <p className="mt-3 text-xs text-slate-500">Abierta el {new Intl.DateTimeFormat("es-AR",{dateStyle:"long",timeStyle:"short"}).format(new Date(capsule.released_at))}</p>
-        </li>)}</ul>
-      </section>}
+      {memorial.story_purpose === "legacy" && memorial.time_capsules.length > 0 && <PublicTimeCapsuleMedia slug={memorial.slug} capsules={memorial.time_capsules} />}
       
             <PublicMemorialOffline slug={memorial.slug} />
 
