@@ -147,6 +147,10 @@ begin
     raise exception 'COMMITTED_UPLOAD_INTENT_WAS_NOT_RECONCILED';
   end if;
 
+  insert into public.time_capsule_media(id,capsule_id,memorial_id,owner_id,storage_path,mime_type,byte_size,sha256)
+  values(media_id,capsule_id,'40000000-0000-4000-8000-000000000001',
+    '10000000-0000-4000-8000-000000000001',path,'image/jpeg',64,repeat('c',64));
+
   -- A delete tombstone is claimed only after its metadata is removed.
   perform public.enqueue_time_capsule_media_storage_cleanup(
     '10000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001',capsule_id,path,'attachment_delete');
