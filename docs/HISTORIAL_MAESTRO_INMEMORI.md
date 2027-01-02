@@ -11882,3 +11882,11 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 **Verificación:** CI automático posterior a los commits debe confirmar TypeScript, suite multimedia, ESLint y build. No se declara todavía verificación de ejecución real con Supabase Storage ni entrega real a destinatarios. No se aplicó ninguna migración ni se escribió en Supabase remoto. No se desplegó ni modificó Render.
 
 **Pendientes P0/P1:** ampliar pruebas de handlers con mocks de Supabase/Storage (incluyendo fallo de Storage, fallo DB posterior, no titular y cápsula liberada); validar la liberación programada de cápsulas con PostgreSQL efímero y revisar que la experiencia de entrega multimedia a destinatarios esté conectada a un canal autorizado. Los canales externos continúan cerrados hasta verificación y consentimiento del destinatario; no afirmar entrega operativa por tener jobs o interfaz.
+
+
+**Ampliación funcional Hito 368 — cápsula multimedia sin texto obligatorio:**
+- `src/lib/time-capsules.ts` permite un mensaje vacío (mantiene título y fecha obligatorios).
+- `MemorialTimeCapsulesManager.tsx` permite crear cápsulas con adjuntos como contenido principal y comunica cuando no existe mensaje escrito.
+- Nueva migración versionada `supabase/migrations/20270102020000_time_capsule_media_first.sql` sustituye la función segura de creación para aceptar mensaje vacío sin alterar validación de titularidad, pago, plan, cupo ni fecha.
+- `tests/time-capsules.test.ts` cubre la creación sin texto y conserva rechazo de mensaje ausente en el payload (se normaliza como cadena vacía en la UI/API).
+- Commits adicionales: `2f92494` (schema), `64b3023` (UI), `e60d4f0` (migración), `b3e01a6` (pruebas). La migración permanece sin aplicar a Supabase remoto.
