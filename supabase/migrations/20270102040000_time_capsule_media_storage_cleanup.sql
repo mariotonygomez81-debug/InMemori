@@ -37,7 +37,7 @@ declare v_id uuid;
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'SERVICE_ROLE_REQUIRED'; end if;
   if p_owner_id is null or p_memorial_id is null or p_capsule_id is null or p_storage_path is null
-    or p_reason not in ('upload_intent','attachment_delete','capsule_delete')
+    or p_reason is null or p_reason not in ('upload_intent','attachment_delete','capsule_delete')
     or p_storage_path !~ ('^'||p_owner_id::text||'/'||p_memorial_id::text||'/'||p_capsule_id::text||'/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
     then raise exception 'TIME_CAPSULE_MEDIA_CLEANUP_INVALID'; end if;
   if not exists(select 1 from public.time_capsules tc
