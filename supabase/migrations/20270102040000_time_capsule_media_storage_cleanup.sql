@@ -43,8 +43,9 @@ begin
   if not exists(select 1 from public.time_capsules tc
     where tc.id=p_capsule_id and tc.memorial_id=p_memorial_id and tc.owner_id=p_owner_id)
     then raise exception 'TIME_CAPSULE_NOT_OWNED'; end if;
-  insert into public.time_capsule_media_storage_cleanup(owner_id,memorial_id,capsule_id,storage_path,reason)
-  values(p_owner_id,p_memorial_id,p_capsule_id,p_storage_path,p_reason)
+  insert into public.time_capsule_media_storage_cleanup(owner_id,memorial_id,capsule_id,storage_path,reason,next_attempt_at)
+  values(p_owner_id,p_memorial_id,p_capsule_id,p_storage_path,p_reason,
+    case when p_reason='upload_intent' then clock_timestamp()+interval '30 minutes' else clock_timestamp() end)
   on conflict(storage_path) do update set
     reason=case when public.time_capsule_media_storage_cleanup.reason='upload_intent'
       then excluded.reason else public.time_capsule_media_storage_cleanup.reason end,
