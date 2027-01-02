@@ -2612,3 +2612,8 @@ La suite de aplicación corrigió contratos obsoletos de inventario de rutas; Ty
 ### HITO 378 — continuidad fiable de cápsulas multimedia
 
 La experiencia de adjuntos debe recuperarse automáticamente de interrupciones transitorias al renovar URLs privadas. Evitar que una petición fallida deje el audio, vídeo, imagen o PDF inutilizable hasta que la persona vuelva a abrir la cápsula. Mantener una sola renovación concurrente, reintentar de forma moderada y cancelar el temporizador al recuperar visibilidad para priorizar una actualización inmediata. Los controles y estados deben seguir siendo accesibles y no revelar rutas privadas ni URLs persistentes. El contrato de componentes cubre la lógica, pero la validación visual y temporal real requiere una prueba de navegador; no presentar una prueba estática como evidencia visual.
+
+
+### HITO 379 — consistencia del contrato de renovación multimedia (2027-01-02)
+
+El componente TimeCapsuleMedia usa un callback asíncrono en window.setTimeout para renovar enlaces firmados, comprobar el resultado y programar un reintento si la renovación falla. El contrato automatizado debe verificar esa implementación actual, sin exigir el callback síncrono anterior. Se mantiene la cobertura de expiración anticipada, actualización al recuperar visibilidad, reintento, deduplicación y limpieza del temporizador/listener. Esta corrección afecta a la prueba, no introduce una variación visual ni justifica un incremento de puntuación UI. No afirmar una prueba real de navegador: la evidencia disponible sigue siendo contrato automatizado.
