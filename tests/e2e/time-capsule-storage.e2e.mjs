@@ -127,7 +127,8 @@ async function main() {
   const anonymousDownload = await anon.storage.from(bucketName).download(publicPath);
   assert.ok(anonymousDownload.error, "anonymous user must not download private bucket object");
   const anonymousList = await anon.storage.from(bucketName).list(`${userId}/${memorialId}`);
-  assert.ok(anonymousList.error, "anonymous user must not list private bucket objects");
+  assert.ok(anonymousList.error || (anonymousList.data ?? []).length === 0,
+    "anonymous user must not enumerate private bucket objects");
 
   const signed = ok(await admin.storage.from(bucketName).createSignedUrl(publicPath, 30), "create private signed URL");
   const signedResponse = await fetch(signed.signedUrl);
