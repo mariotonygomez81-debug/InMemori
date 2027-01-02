@@ -11896,3 +11896,27 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - Workflow #53237944995 — Docker runtime contract checks: **SUCCESS** sobre `d73888a`.
 - Workflow #53238057862 — Anonymous preview, commercial landing and partner portal checks: **IN_PROGRESS** sobre `b3e01a6`; al último sondeo, instalación de dependencias estaba en curso. TypeScript y pruebas específicas observadas en la ejecución anterior #53237945005: TypeScript SUCCESS, contratos de cápsulas/pagos SUCCESS, API privada SUCCESS y cifrado/adjuntos SUCCESS; la suite amplia aún no había concluido.
 - Por tanto, Hito 368 queda **implementado en código, pendiente de cierre CI completo**. No se afirma despliegue ni operación real de Supabase Storage.
+
+
+
+### Cierre de verificación — Hito 368 (2027-01-02)
+
+**Resultado de CI:** workflow [#53238057862](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/53238057862), intento 1, commit funcional `b3e01a600006762f37c5c85ef9884d10fcf4d2a1`: **SUCCESS**. El job `app-checks` terminó `completed/success`; instalación, TypeScript estricto, contratos de migración/retención y checkout/pagos, seguridad API privada, pruebas binarias/cifrado, suite de aplicación, ESLint y build Next.js finalizaron correctamente. Workflow complementario #53237944995 (contratos runtime) también SUCCESS. No se ejecutó reintento manual.
+
+**Verificación funcional por evidencia de código y pruebas incluidas en CI:**
+- Cápsula sin texto: `timeCapsuleCreateSchema` acepta `message: ""`, conserva título/fecha obligatorios; UI informa «Cápsula multimedia sin mensaje escrito»; migración `20270102020000_time_capsule_media_first.sql` reemplaza la RPC segura de alta para permitir mensaje vacío sin quitar validaciones de service-role, titularidad, plan/pago Legado, cupo ni horizonte temporal. Contrato en `tests/time-capsules.test.ts`.
+- Eliminación individual: endpoint DELETE autentica, verifica titularía y estado bloqueado, restringe el lookup por adjunto/cápsula/memorial/owner, elimina primero el objeto privado y después metadata. Si Storage falla, metadata permanece para reintentar; la UI incluye confirmación y estado/feedback. Contrato en `tests/time-capsule-multimedia.test.ts`.
+- Eliminación de cápsula completa: consulta los paths owner-scoped, retira Storage antes de invocar `delete_time_capsule_secure`; ante fallo de Storage no inicia la cascada. El RPC registra evento y elimina cápsula/metadatos en transacción. El contrato verifica el orden de operaciones.
+- Liberación programada: la migración 019 define `release_due_time_capsules` con reloj PostgreSQL, consentimiento explícito, fecha vencida, publicación vigente/no revocada, pago/plan verificados, lotes con `FOR UPDATE SKIP LOCKED` y evento de auditoría. `workers/queue_worker.py` ejecuta un scheduler independiente de FFmpeg; existe además endpoint interno protegido por bearer. `tests/time-capsules.test.ts` verifica el contrato de la RPC y la separación del scheduler. La liberación automatizada de la cápsula está implementada en código, pero no se ejecutó contra una base viva en este cierre.
+
+**Límites que se mantienen explícitos:**
+- Los tests de alta sin texto y de borrado multimedia de este workflow son contratos de código/estructura; no equivalen a una prueba real de Supabase Storage. La migración 20270102020000 continúa versionada y no aplicada remotamente.
+- La función de liberación programada marca como liberada la cápsula y habilita la proyección pública solo bajo consentimiento y publicación válidos. No se encontró evidencia de que los adjuntos del bucket `time-capsule-media` se proyecten automáticamente a la vista pública ni de que se entreguen por los canales privados a destinatarios. No declarar entrega multimedia a destinatarios como operativa; requiere integración y pruebas E2E específicas.
+- No se ejecutaron pruebas handler-level con Supabase/Storage mockeados para fallos parciales, ni una prueba PostgreSQL desechable que aplique la migración nueva de creación media-first y simule el reloj de liberación de esa función. Los contratos actuales no sustituyen esas pruebas.
+- El workflow #53238057862 corresponde a SHA `b3e01a6`; el `main` leído al verificar era `d4ba4d0746adca5638bf17a3a19f58f5146792a0`, cuyo cambio respecto al commit probado era únicamente este registro documental del estado CI.
+
+**Decisión de cierre:** se cierra la implementación y validación CI del alcance de Hito 368 (cápsulas multimedia sin texto obligatorio, borrado individual y borrado completo con orden Storage→metadata, y scheduler de liberación existente verificado por contrato). Se mantienen como pendientes de validación operativa/integración la migración en PostgreSQL desechable, fallos handler-level, ejecución real del scheduler y entrega de adjuntos multimedia a destinatarios/vista pública. No se afirma despliegue ni operación en producción.
+
+**Baseline global ponderado:** permanece en **77,43%**. La CI verde confirma calidad estática/build y los cambios mejoran robustez y completan partes del ciclo de vida, pero no se acredita todavía una nueva capacidad multimedia de extremo a extremo con almacenamiento real y entrega programada de medios; por eso no se suma progreso ponderado en esta etapa.
+
+Sin cambios ni escrituras en Supabase remoto; sin modificaciones ni despliegue en Render. Documento Mejoras Futuras no modificado.
