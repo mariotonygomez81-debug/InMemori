@@ -11823,3 +11823,12 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - Commits: checkout `2cb134f`; retry `4dc4a6d`; claim aliado `94ab1d4`; checkout cápsulas `ecbd6ee`; pruebas `24d0eeb`; inclusión de test en script `5b0cf0e`.
 - CI #53231935358, intento 1, SHA `5b0cf0e66a926ba6c7e07bf33eaba87529e7e63b`: TypeScript, contratos, suite de aplicación y ESLint SUCCESS; build Next.js aún IN_PROGRESS al registrar. Pendiente inspeccionar el resultado terminal.
 - No Render deploy/config changes; no Supabase remote writes/migrations. Mejoras Futuras sin cambios. Baseline **77,43%**; el cambio reduce riesgo y no añade una función final de usuario.
+
+
+### Cierre Hito 366 — evidencia verificada
+- Defecto P1 corregido en cuatro POST autenticados: checkout, retry de pago, claim de aliado y checkout de entrega de cápsulas. El guard CSRF compartido se ejecuta antes de procesar sesión/cuerpo/mutación.
+- Prueba `tests/csrf-api-coverage.test.ts` incorporada a `test:preview`; cubre los cuatro endpoints y escenarios de origen externo, origen null, metadatos ausentes, same-origin y credenciales explícitas de servidor.
+- [CI #53231935358](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/53231935358) SUCCESS, intento 1, SHA `5b0cf0e66a926ba6c7e07bf33eaba87529e7e63b`: TypeScript, contratos, suite de aplicación, ESLint y build Next.js SUCCESS.
+- [CI #53231886383](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/53231886383) SUCCESS, intento 1, SHA `ecbd6eeb0b36b9b8411bac59ac9e3a114c86a2a1`: contratos privados y pruebas de PostgreSQL efímero SUCCESS. [Docker runtime contracts #53231886315](https://github.com/mariotonygomez81-debug/InMemori/actions/runs/53231886315) SUCCESS. Smoke de contenedor #53231935382 complementario, todavía en curso al momento de cerrar; no es un despliegue ni una escritura remota.
+- No se modificó ni desplegó Render; no se aplicaron migraciones ni escrituras en Supabase remoto. Mejoras Futuras permaneció intacto y en solo lectura.
+- Baseline ponderado global permanece **77,43%**: hardening de seguridad y pruebas de regresión, sin nueva capacidad funcional visible.
