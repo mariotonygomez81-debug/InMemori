@@ -39,6 +39,15 @@ try {
         "page",
         `Quick navigation announces Cápsulas as the current page at ${width}`
       );
+      await page.waitForFunction(() => {
+        const current = document.querySelector('.inmemori-public-bottom-nav button[aria-current="page"]');
+        return Boolean(current && getComputedStyle(current).backgroundColor === "rgb(32, 59, 50)");
+      }, { timeout: 5000 });
+      assert.equal(
+        await quickNav.getByRole("button", { name: "Inicio", exact: true }).getAttribute("aria-current"),
+        null,
+        `Inicio is not announced as current on the Cápsulas page at ${width}`
+      );
     } else {
       assert.equal(
         await page.getByRole("navigation", { name: "Navegación principal" })
