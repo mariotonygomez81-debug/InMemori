@@ -12205,3 +12205,22 @@ El porcentaje se mantiene en **77,48%**: CI y smoke confirman empaquetado, arran
 **Límite de ejecución de esta sesión:** la integración GitHub permitió leer el contenido de `main`, consultar commits y revisar workflows, pero no proporcionó un checkout/terminal del repositorio ni un stack Supabase local desechable. En consecuencia, no se ejecutaron pruebas locales de aplicación, Docker, PostgreSQL ni Storage; tampoco se incorporó código funcional nuevo. No se realizaron escrituras, migraciones ni operaciones contra Supabase remoto, y no se modificó ni desplegó Render.
 
 **Decisión de calidad:** Hito 375 permanece ABIERTO. No se declara una funcionalidad P0/P1 construida ni se incrementa el porcentaje a partir de una comprobación HTTP ajena al código funcional. Baseline ponderado conservado: **77,48%**. Para continuar con implementación y evidencia binaria se necesita un runner/checkout autorizado de `main` con posibilidad de iniciar un stack Supabase local y ejecutar la suite correspondiente. El backlog Mejoras Futuras permanece intacto.
+
+
+## CIERRE HITO 375 — runner Supabase local y E2E de Storage privado (2027-01-02)
+
+**Base de ejecución:** rama `main`; cambios de código y pruebas validados en el commit `6dbb2387f0a7bc6b1eae3766fc0badfa49b58daa`. Se mantuvo la restricción de no escribir en Supabase remoto y no modificar ni desplegar Render.
+
+**Construcción entregada:**
+- `.github/workflows/supabase-storage-e2e.yml`: runner reproducible en GitHub Actions, Node 20, dependencias fijadas por `npm ci`, Supabase CLI, stack local desechable, aplicación completa de migraciones con `supabase db reset`, extracción normalizada de credenciales locales y parada garantizada del stack al terminar.
+- `tests/e2e/supabase-storage.e2e.mjs`: E2E contra la API HTTP real de Supabase Storage local (sin depender de WebSocket nativo de Node 20). Comprueba que `time-capsule-media` sea privado, límite binario de 100 MiB y MIME PNG permitido; sube un objeto binario, verifica denegación anónima, crea y consume URL firmada temporal, comprueba que la URL expirada deje de autorizar acceso, elimina el objeto y verifica su ausencia.
+- `tests/support-center.test.ts` y `tests/notifications.test.ts`: sustitución de recuentos fijos obsoletos de rutas por comprobaciones compatibles con el inventario real; sincronización de ambas matrices comparada como conjuntos ordenados de rutas y validación de ausencia de duplicados.
+
+**Correcciones obtenidas por CI durante el desarrollo:** se normalizaron comillas de las variables exportadas por `supabase status -o env`; se evitó crear clientes Supabase que exigen WebSocket nativo en Node 20 usando la API HTTP; se corrigió la resolución absoluta de la URL firmada y se evitó consumir cuerpos de respuesta exitosos antes de parsearlos. La prueba de matrices se ajustó para no depender del orden ni de un total de rutas congelado. Las ejecuciones intermedias fallidas sirvieron para identificar y corregir esos defectos; no se consideran evidencia de cierre.
+
+**CI terminal sobre el commit `6dbb2387f0a7bc6b1eae3766fc0badfa49b58daa`:**
+- Workflow #53300354464 — `InMemori local Supabase Storage E2E`: **SUCCESS**. Stack local iniciado; migraciones completas aplicadas; 2 pruebas, 2 aprobadas, 0 fallidas; stack detenido correctamente.
+- Workflow #53300354473 — `Anonymous preview, commercial landing and partner portal checks`: **SUCCESS**. npm ci, auditoría informativa, TypeScript estricto, contratos de cápsulas/pagos/adjuntos, cifrado/binarios, Support Center, suite de aplicación, ESLint y build de producción completados correctamente.
+- La prueba local cubre almacenamiento privado y su ciclo básico de acceso, pero no acredita entrega de cápsulas a terceros, operación en Supabase remoto ni habilitación productiva del worker. No se han aplicado migraciones ni escrituras remotas.
+
+**Porcentaje ponderado:** se mantiene **77,48%**. El hito agrega infraestructura reproducible de verificación y evidencia real de seguridad de Storage existente, pero no incorpora una nueva capacidad funcional de usuario; por tanto, no se incrementa artificialmente el porcentaje. **Hito 375 CERRADO** con evidencia CI reproducible. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto y solo lectura.
