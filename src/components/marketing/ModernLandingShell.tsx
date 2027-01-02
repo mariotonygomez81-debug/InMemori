@@ -26,6 +26,7 @@ const navItems = [
 const quickNavItems = [
   { id: "inicio" as const, label: "Inicio", icon: LayoutDashboard },
   { id: "crear" as const, label: "Crear", icon: Heart },
+  { id: "capsulas" as const, label: "Cápsulas", icon: CalendarClock },
   { id: "planes" as const, label: "Planes", icon: CreditCard },
 ];
 
