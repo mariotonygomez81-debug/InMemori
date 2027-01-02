@@ -70,11 +70,9 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
     void refresh();
   }, [refresh]);
 
-  // Public media uses short-lived signed URLs too. Renew before expiry and
-  // recover immediately when a suspended browser tab becomes visible again.
+  // Public media uses short-lived signed URLs too. Retry the initial request
+  // when it fails before any attachment exists, and renew before expiry.
   useEffect(() => {
-    if (attachments.length === 0) return;
-    const nextExpiry = Math.min(...attachments.map(item => Math.max(1, item.expires_in_seconds)));
     let timeout: number | undefined;
     let disposed = false;
     const schedule = (delaySeconds: number) => {
@@ -83,7 +81,14 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
         if (!disposed && !renewed) schedule(5);
       }, Math.max(1, delaySeconds) * 1000);
     };
-    schedule(Math.max(5, nextExpiry - 10));
+
+    if (attachments.length > 0) {
+      const nextExpiry = Math.min(...attachments.map(item => Math.max(1, item.expires_in_seconds)));
+      schedule(Math.max(5, nextExpiry - 10));
+    } else if (error) {
+      schedule(5);
+    }
+
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       if (timeout !== undefined) window.clearTimeout(timeout);
@@ -97,7 +102,7 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
       if (timeout !== undefined) window.clearTimeout(timeout);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [attachments, refresh]);
+  }, [attachments, error, refresh]);
 
   return <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
     <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Mensajes que esperaron su momento</p>
