@@ -5358,3 +5358,10 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - La evidencia incluye Inicio y Cápsulas del Tiempo a 390, 625, 768, 1023 y 1440 px; capturas de viewport móvil/tablet y capturas de página completa. Se verifica la navegación rápida en cuatro columnas y el límite de altura <=100 px en 390/625/768/1023, ausencia de overflow horizontal, CTA a `/checkout/legado`, límites/claims publicados y footer por encima de la barra fija al final del scroll. Escritorio 1440 conserva navegación principal con Cápsulas del tiempo activa.
 - La corrección CSS de cuatro columnas y la regresión Playwright quedan verificadas; no se observó otro defecto reproducible en el alcance de este hito. Hito 361 queda cerrado con evidencia posterior a la corrección.
 - No se realizaron cambios en Render, despliegues, migraciones ni escrituras remotas. No se creó asset gráfico nuevo porque la intervención era de layout; Canva/Figma quedan para necesidades reales de piezas gráficas. Baseline ponderado global sin cambio: **77,43%**.
+
+
+## HITO 363 — accesibilidad y estado activo de navegación pública (2027-01-02)
+- La inspección del componente `ModernLandingShell` confirma que la navegación rápida responsive y la navegación principal de escritorio ya exponen `aria-current="page"` para el destino activo; no se encontró defecto de implementación en el componente.
+- Se amplía `tests/visual/time-capsules.mjs` para comprobar que, tras navegar a Cápsulas del Tiempo, el botón «Cápsulas» anuncia `aria-current="page"` en móvil/tablet y «Cápsulas del tiempo» lo anuncia en escritorio. La prueba se ejecuta en los cinco anchos existentes: 390, 625, 768, 1023 y 1440 px.
+- La aserción es cobertura de regresión accesible, no una nueva capacidad funcional; baseline ponderado global permanece **77,43%** hasta CI SUCCESS.
+- No desplegar Render ni modificar Supabase remoto. Mejoras Futuras permanece solo lectura. Usar Canva/Figma solo si aparece una necesidad real de asset visual, no para sustituir una validación de semántica accesible.
