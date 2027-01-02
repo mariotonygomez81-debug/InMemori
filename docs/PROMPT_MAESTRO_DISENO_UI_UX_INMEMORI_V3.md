@@ -2536,3 +2536,8 @@ La captura responsive debe esperar a que termine la transición CSS del botón d
 - La corrección de seguridad fue validada por CI de aplicación verde, incluyendo typecheck, suite de pruebas, ESLint y build de producción. No hay cambios visuales ni assets que producir.
 - El guard CSRF se aplica antes de la lógica de checkout y reclamación. La regresión automatizada queda integrada en la suite de aplicación.
 - Baseline UI/global **77,43%**: no sumar puntos por hardening sin nueva capacidad funcional de usuario. No declarar pagos/servicios remotos como operativos por pruebas de contrato locales.
+
+
+## Cápsulas de tiempo multimedia — criterio de interfaz (Hito 367)
+
+La experiencia de cápsulas debe permitir combinar texto, fotografías/imágenes, vídeo, audio y documentos compatibles dentro de una misma cápsula. El gestor debe ofrecer un selector de archivos accesible, estado de carga, errores recuperables y una lista visual diferenciada por tipo de medio. Las imágenes se visualizan con proporción conservada; vídeo y audio usan controles nativos accesibles y no se reproducen automáticamente; los PDF se abren mediante enlaces seguros. Mostrar tamaño, tipo y límites antes de cargar, respetar teclado, foco visible, contraste WCAG AA y prefers-reduced-motion. No mostrar URLs privadas persistentes ni simular disponibilidad cuando el bucket o la migración no estén habilitados. Los adjuntos no heredan consentimiento de publicación: cualquier exposición pública o entrega a destinatarios exige autorización y una proyección segura independiente.
