@@ -2607,3 +2607,8 @@ La suite de aplicación corrigió contratos obsoletos de inventario de rutas; Ty
 **Matriz ponderada:** Multimedia y workers sube de 66,7 a **66,9** (+0,2) por renovación automática de enlaces privados temporales y recuperación al volver a la pestaña. Las demás áreas no cambian. Con peso del 10%, el aporte global aumenta +0,02 puntos porcentuales: **77,53% → 77,55%**. No se atribuyen puntos adicionales por CI, cambios del trigger ni documentación.
 
 **Hito 377: CERRADO** con la limitación explícita de no haber ejecutado un E2E de navegador para el temporizador/visibilidad.
+
+
+### HITO 378 — continuidad fiable de cápsulas multimedia
+
+La experiencia de adjuntos debe recuperarse automáticamente de interrupciones transitorias al renovar URLs privadas. Evitar que una petición fallida deje el audio, vídeo, imagen o PDF inutilizable hasta que la persona vuelva a abrir la cápsula. Mantener una sola renovación concurrente, reintentar de forma moderada y cancelar el temporizador al recuperar visibilidad para priorizar una actualización inmediata. Los controles y estados deben seguir siendo accesibles y no revelar rutas privadas ni URLs persistentes. El contrato de componentes cubre la lógica, pero la validación visual y temporal real requiere una prueba de navegador; no presentar una prueba estática como evidencia visual.
