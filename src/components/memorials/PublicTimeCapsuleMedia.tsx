@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 
 type Capsule = {
-  capsule_key: string;
   public_ref: string;
   title: string;
   message: string;
