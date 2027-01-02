@@ -11,14 +11,14 @@ const unlockDate = z.string().datetime({ offset: true });
 
 export const timeCapsuleCreateSchema = z.object({
   title: text(TIME_CAPSULE_TITLE_MAX),
-  message: text(TIME_CAPSULE_MESSAGE_MAX),
+  message: z.string().trim().max(TIME_CAPSULE_MESSAGE_MAX),
   unlockDate
 }).strict();
 
 export const timeCapsuleUpdateSchema = z.object({
   capsuleId: z.string().uuid(),
   title: text(TIME_CAPSULE_TITLE_MAX).optional(),
-  message: text(TIME_CAPSULE_MESSAGE_MAX).optional(),
+  message: z.string().trim().max(TIME_CAPSULE_MESSAGE_MAX).optional(),
   unlockDate: unlockDate.optional()
 }).strict().refine(value => Object.keys(value).some(key => key !== "capsuleId"));
 
