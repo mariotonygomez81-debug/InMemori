@@ -11,7 +11,7 @@ const unlockDate = z.string().datetime({ offset: true });
 
 export const timeCapsuleCreateSchema = z.object({
   title: text(TIME_CAPSULE_TITLE_MAX),
-  message: z.string().trim().max(TIME_CAPSULE_MESSAGE_MAX),
+  message: z.string().trim().max(TIME_CAPSULE_MESSAGE_MAX).optional().default(""),
   unlockDate
 }).strict();
 
