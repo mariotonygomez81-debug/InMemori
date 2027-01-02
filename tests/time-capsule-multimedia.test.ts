@@ -91,3 +91,16 @@ test("deleting a capsule queues durable cleanup before cascading media metadata"
   assert.doesNotMatch(deletion, /storage\.from\("time-capsule-media"\)\.remove/);
 });
 
+
+test("private media links renew before expiry and when a suspended tab becomes visible", () => {
+  const media = readFileSync("src/components/memorials/TimeCapsuleMedia.tsx", "utf8");
+  assert.match(media, /expires_in_seconds/);
+  assert.match(media, /Math\.min\(\.\.\.items\.map/);
+  assert.match(media, /Math\.max\(5, nextExpiry - 10\) \* 1000/);
+  assert.match(media, /window\.setTimeout\(\(\) => \{ void refresh\(\); \}/);
+  assert.match(media, /document\.visibilityState === "visible"/);
+  assert.match(media, /document\.addEventListener\("visibilitychange", onVisible\)/);
+  assert.match(media, /window\.clearTimeout\(timeout\)/);
+  assert.match(media, /setError\(" "\)/);
+  assert.doesNotMatch(media, /item\.mime_type \u00b7 \{sizeLabel\(item\.byte_size\)\}.*item\.mime_type/);
+});
