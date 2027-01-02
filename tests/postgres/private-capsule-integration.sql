@@ -323,8 +323,8 @@ begin
   update public.time_capsule_delivery_recipients set channel_ready=true where id=recipient_id;
   alter table public.time_capsule_delivery_recipients enable trigger time_capsule_private_recipient_guard;
 
-  select count(*),max(lease_token) into claimed_count,lease
-    from public.claim_due_time_capsule_delivery_jobs(10);
+  select count(*) into claimed_count from public.claim_due_time_capsule_delivery_jobs(10);
+  select lease_token into lease from public.time_capsule_delivery_jobs where id=job_id;
   if claimed_count<>1 or lease is null then raise exception 'VERIFIED_DUE_JOB_NOT_LEASED'; end if;
   if (select status from public.time_capsule_delivery_jobs where id=job_id)<>'processing'
      or (select attempts from public.time_capsule_delivery_jobs where id=job_id)<>1 then
