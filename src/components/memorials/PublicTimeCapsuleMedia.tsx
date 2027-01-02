@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Capsule = {
   public_ref: string;
@@ -27,27 +27,76 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const refreshInFlight = useRef<Promise<boolean> | null>(null);
+  const requestVersion = useRef(0);
+  const endpoint = `/api/public/memorials/${encodeURIComponent(slug)}/time-capsule-media`;
+
+  const refresh = useCallback(async (): Promise<boolean> => {
+    if (refreshInFlight.current) return refreshInFlight.current;
+    const version = ++requestVersion.current;
+    const pending = (async () => {
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.attachments)) {
+          throw new Error("PUBLIC_CAPSULE_MEDIA_UNAVAILABLE");
+        }
+        if (version === requestVersion.current) {
+          setAttachments(data.attachments as Attachment[]);
+          setError("");
+          setLoading(false);
+        }
+        return true;
+      } catch {
+        if (version === requestVersion.current) {
+          setError("No pudimos cargar los archivos multimedia publicados. Volvé a intentar más tarde.");
+          setLoading(false);
+        }
+        return false;
+      }
+    })();
+    refreshInFlight.current = pending;
+    try {
+      return await pending;
+    } finally {
+      if (refreshInFlight.current === pending) refreshInFlight.current = null;
+    }
+  }, [endpoint]);
 
   useEffect(() => {
-    const controller = new AbortController();
     setLoading(true);
     setError("");
-    fetch(`/api/public/memorials/${encodeURIComponent(slug)}/time-capsule-media`, {
-      cache: "no-store",
-      signal: controller.signal
-    }).then(async response => {
-      const data = await response.json();
-      if (!response.ok || !Array.isArray(data.attachments)) {
-        throw new Error("PUBLIC_CAPSULE_MEDIA_UNAVAILABLE");
-      }
-      if (!controller.signal.aborted) setAttachments(data.attachments as Attachment[]);
-    }).catch(() => {
-      if (!controller.signal.aborted) setError("No pudimos cargar los archivos multimedia publicados. Volvé a intentar más tarde.");
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
-    });
-    return () => controller.abort();
-  }, [slug]);
+    void refresh();
+  }, [refresh]);
+
+  // Public media uses short-lived signed URLs too. Renew before expiry and
+  // recover immediately when a suspended browser tab becomes visible again.
+  useEffect(() => {
+    if (attachments.length === 0) return;
+    const nextExpiry = Math.min(...attachments.map(item => Math.max(1, item.expires_in_seconds)));
+    let timeout: number | undefined;
+    let disposed = false;
+    const schedule = (delaySeconds: number) => {
+      timeout = window.setTimeout(async () => {
+        const renewed = await refresh();
+        if (!disposed && !renewed) schedule(5);
+      }, Math.max(1, delaySeconds) * 1000);
+    };
+    schedule(Math.max(5, nextExpiry - 10));
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (timeout !== undefined) window.clearTimeout(timeout);
+      void refresh().then(renewed => {
+        if (!disposed && !renewed) schedule(5);
+      });
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      disposed = true;
+      if (timeout !== undefined) window.clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [attachments, refresh]);
 
   return <section className="mx-auto mt-12 max-w-2xl rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="time-capsules-title">
     <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-700">Mensajes que esperaron su momento</p>
@@ -61,7 +110,7 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
         {capsule.message && <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{capsule.message}</p>}
         {!capsule.message && media.length > 0 && <p className="mt-3 text-sm leading-7 text-slate-600">Este recuerdo se conserva en formato multimedia.</p>}
         {media.length > 0 && <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Archivos multimedia de la cápsula">
-          {media.map(item => <li key={item.url} className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
+          {media.map(item => <li key={item.public_ref} className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
             {item.mime_type.startsWith("image/") && <img src={item.url} alt="Imagen publicada en la cápsula" className="max-h-64 w-full rounded-md object-contain" />}
             {item.mime_type.startsWith("video/") && <video controls preload="none" className="max-h-64 w-full rounded-md" src={item.url}>Tu navegador no puede reproducir este vídeo.</video>}
             {item.mime_type.startsWith("audio/") && <audio controls preload="none" className="w-full" src={item.url}>Tu navegador no puede reproducir este audio.</audio>}
