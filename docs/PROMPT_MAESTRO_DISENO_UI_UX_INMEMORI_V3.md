@@ -2617,3 +2617,7 @@ La experiencia de adjuntos debe recuperarse automáticamente de interrupciones t
 ### HITO 379 — consistencia del contrato de renovación multimedia (2027-01-02)
 
 El componente TimeCapsuleMedia usa un callback asíncrono en window.setTimeout para renovar enlaces firmados, comprobar el resultado y programar un reintento si la renovación falla. El contrato automatizado debe verificar esa implementación actual, sin exigir el callback síncrono anterior. Se mantiene la cobertura de expiración anticipada, actualización al recuperar visibilidad, reintento, deduplicación y limpieza del temporizador/listener. Esta corrección afecta a la prueba, no introduce una variación visual ni justifica un incremento de puntuación UI. No afirmar una prueba real de navegador: la evidencia disponible sigue siendo contrato automatizado.
+
+### HITO 380 — consistencia de la prueba de temporización multimedia (2027-01-02)
+
+La prueba de renovación de TimeCapsuleMedia debe reflejar el diseño real del temporizador: la función `schedule` recibe segundos y realiza internamente la conversión a milisegundos. Verificar ambas responsabilidades por separado para evitar una expresión de test acoplada a una implementación distinta. No se introdujo ningún cambio visual ni de interfaz en este hito, por lo que no corresponde aumentar UI/UX. El CI de aplicación #53314706166 y Supabase local #53314706060 seguían sin resultado terminal al registrar la entrada. No afirmar cierre ni evidencia visual de navegador hasta completar la validación correspondiente. Baseline global 77,55%.
