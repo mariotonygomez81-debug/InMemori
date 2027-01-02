@@ -49,3 +49,22 @@ test("public memorial renders images, video, audio and PDFs without autoplay", (
   assert.match(page, /const legacy = await supabase/);
   assert.match(page, /PublicTimeCapsuleMedia slug=\{memorial\.slug\} capsules=\{memorial\.time_capsules\}/);
 });
+
+
+test("public media signed URLs renew before expiry and on tab visibility recovery", () => {
+  assert.match(component, /expires_in_seconds/);
+  assert.match(component, /Math\.min\(\.\.\.attachments\.map/);
+  assert.match(component, /schedule\(Math\.max\(5, nextExpiry - 10\)\)/);
+  assert.match(component, /Math\.max\(1, delaySeconds\) \* 1000/);
+  assert.match(component, /document\.visibilityState !== "visible"/);
+  assert.match(component, /document\.addEventListener\("visibilitychange", onVisible\)/);
+  assert.match(component, /window\.clearTimeout\(timeout\)/);
+});
+
+test("public media refresh retries transient failures and isolates requests by memorial slug", () => {
+  assert.match(component, /refreshInFlight\.current\?\.endpoint === endpoint/);
+  assert.match(component, /requestVersion\.current/);
+  assert.match(component, /if \(!disposed && !renewed\) schedule\(5\)/);
+  assert.match(component, /void refresh\(\)\.then\(renewed =>/);
+  assert.match(component, /if \(refreshInFlight\.current === request\) refreshInFlight\.current = null/);
+});
