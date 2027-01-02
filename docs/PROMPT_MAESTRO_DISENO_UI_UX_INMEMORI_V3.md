@@ -2518,3 +2518,9 @@ La captura responsive debe esperar a que termine la transición CSS del botón d
 - Regresión añadida en `tests/time-capsule-private-api.test.ts`: comprueba el orden tombstone → metadato → Storage y la respuesta de limpieza pendiente. La cola y el worker ya existentes proporcionan recuperación de fallos y finalización token-fenced.
 - Commits: `31a1a059ce58184d1aa3c04f320d7909f6c32077` (corrección) y `3292041aad062ef39b75166e5f8944ea7e787881` (regresión). Workflows #53229504037 (private time-capsule contracts) y #53229504052 (application checks) pendientes de cierre; no declarar el hito cerrado hasta SUCCESS y revisar logs si falla.
 - No se aplicaron migraciones ni escrituras remotas de Supabase, no se modificó ni desplegó Render. Mejoras Futuras permanece sin cambios. Baseline ponderado global provisional sin cambio: **77,43%**; esta corrección es robustez/consistencia y no se contabiliza como nueva capacidad funcional hasta evidencia final.
+
+
+### HITO 365 — revisión de consistencia del flujo de adjuntos privados
+- No se modificó la interfaz: el hito revisó el flujo backend de recuperación de adjuntos privados y no acreditó una nueva capacidad visible para usuarios.
+- No incorporar CTA, precio, estados de entrega ni promesas de disponibilidad de Storage remoto a partir de pruebas locales/CI.
+- Mantener baseline UI y global ponderado **77,43%**. Cualquier futura ampliación de UI requiere contrato remoto habilitado y evidencia real del recorrido de usuario.
