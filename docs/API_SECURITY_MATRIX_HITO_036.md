@@ -1,6 +1,6 @@
 # Matriz integral de seguridad de rutas API — Hito 036
 
-**Alcance:** inventario estático de 71 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
+**Alcance:** inventario estático de 72 rutas src/app/api/**/route.ts vigentes en la rama de construcción. Refleja métodos, identidad/autorización por recurso, controles CSRF, tipo y tamaño del cuerpo, y política de caché. No sustituye pruebas de integración con Supabase/Storage reales.
 
 La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene alineada en el conteo de rutas para el contrato estático de CI.
 
@@ -52,6 +52,7 @@ La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene ali
 | /api/memorials/[id]/youtube-approval | POST | Sesión Supabase; auth.getUser(); memorial limitado al user_id autenticado; RPC vuelve a comprobar titularidad, render terminado, MP4 privado y pago aprobado | M | JSON 2 KiB; jobId UUID estricto | private/no-store; Vary: Cookie |
 | /api/memorials/[id] | PATCH | Sesión propietaria; solo borrador propio editable | Same-origin | JSON 16 KiB | No-store global |
 | /api/memorials/[id]/time-capsules | GET, POST, PATCH, DELETE | Sesión propietaria; cápsulas del memorial y permisos de participantes validados | Mutaciones same-origin | JSON 16 KiB para mutaciones | No-store global |
+| /api/memorials/[id]/time-capsules/[capsuleId]/attachments | GET, POST | Sesión Supabase; memorial y cápsula vinculados al titular autenticado; solo cápsulas aún bloqueadas y no vencidas; Storage privado server-side, MIME verificado por firma binaria, límite 100 MiB, SHA-256 y URLs firmadas de 60 segundos | POST same-origin | Binario streaming hasta 100 MiB; Content-Type debe coincidir con firma detectada | private/no-store; Vary: Cookie |
 | /api/memorials/[id]/wizard | PATCH | Sesión propietaria; memorial ligado a orden paga y plan/importe verificados | Same-origin | JSON 16 KiB | No-store global |
 | /api/memorials | POST | Sesión requerida; owner_id deriva del usuario autenticado; esquema y restricciones de borrador validados | Same-origin | JSON 16 KiB | No-store global |
 | /api/orders/[orderId]/memorial | POST | Sesión requerida; orden propia y elegible; memorial creado bajo propietario de sesión | Same-origin | JSON 16 KiB | No-store global |
