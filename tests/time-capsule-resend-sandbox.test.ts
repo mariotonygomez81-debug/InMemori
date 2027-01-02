@@ -31,6 +31,7 @@ test("Resend sandbox sends only to provider-controlled test recipients and uses 
   assert.deepEqual(payload.to, ["delivered+capsule-373@resend.dev"]);
   assert.equal(payload.from, "InMemori Sandbox <onboarding@resend.dev>");
   assert.equal(payload.attachments[0].content, "AQID");
+  assert.equal("contentType" in payload.attachments[0], false, "REST payload uses only documented attachment fields");
   assert.deepEqual(result, { provider: "resend", mode: "sandbox", id: "email_test_123", accepted: true });
 });
 
