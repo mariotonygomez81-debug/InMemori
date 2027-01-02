@@ -1,3 +1,4 @@
+import { isCrossSiteMutation } from "@/lib/security/csrf";
 import { requestBodyErrorResponse, readJsonBodyLimited } from "@/lib/security/request-body-limit";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -10,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const requestSchema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/) }).strict();
 
 export async function POST(request: Request) {
+  if (isCrossSiteMutation(request)) return NextResponse.json({ error: "Solicitud no autorizada." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
