@@ -133,11 +133,24 @@ export async function DELETE(request:Request,{params}:{params:Promise<{purchaseI
       .select("id,storage_path").eq("id",parsed.data.attachmentId).eq("purchase_id",purchaseId).eq("owner_id",ctx.user.id).maybeSingle();
     if(error) return json({error:"No se pudo consultar el adjunto."},503);
     if(!item) return json({error:"No se encontró el adjunto."},404);
-    const {error:removeError}=await ctx.admin.storage.from("time-capsule-private").remove([item.storage_path]);
-    if(removeError) return json({error:"No se pudo eliminar el archivo privado."},503);
+    // Persist a cleanup tombstone before changing either side. If Storage or the
+    // metadata delete fails, the leased worker can safely reconcile both later.
+    const {error:queueError}=await ctx.admin.from("time_capsule_delivery_storage_cleanup")
+      .insert({purchase_id:purchaseId,storage_path:item.storage_path,status:"pending"});
+    if(queueError && queueError.code!=="23505")
+      return json({error:"No se pudo programar la eliminación privada."},503);
     const {error:deleteError}=await ctx.admin.from("time_capsule_delivery_attachments").delete()
       .eq("id",item.id).eq("purchase_id",purchaseId).eq("owner_id",ctx.user.id);
-    if(deleteError) return json({error:"El archivo se quitó del almacenamiento, pero no se pudo actualizar el registro."},503);
-    return json({deleted:true});
+    if(deleteError)
+      return json({error:"La eliminación quedó registrada para reconciliación privada."},503);
+    const {error:removeError}=await ctx.admin.storage.from("time-capsule-private").remove([item.storage_path]);
+    if(removeError)
+      return json({deleted:true,cleanup_pending:true},202);
+    // Do not overwrite a concurrent worker lease; only acknowledge an unclaimed
+    // tombstone. If this update fails, the worker will repeat the idempotent removal.
+    const {error:ackError}=await ctx.admin.from("time_capsule_delivery_storage_cleanup")
+      .update({status:"removed",updated_at:new Date().toISOString()})
+      .eq("storage_path",item.storage_path).eq("status","pending");
+    return json({deleted:true,cleanup_pending:!!ackError});
   } catch { return json({error:"No se pudo eliminar el adjunto privado."},503); }
 }
