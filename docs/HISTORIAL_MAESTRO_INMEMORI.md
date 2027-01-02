@@ -12120,3 +12120,22 @@ No se realizaron escrituras ni migraciones en Supabase remoto; no se hicieron ca
 - El workflow existente de Render keepalive se dispara automáticamente por pushes a `main` y realiza solicitudes HTTP de salud; eso no modificó configuración ni desplegó el servicio. Se deja constancia de ese efecto automático separado del trabajo de este hito.
 - `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto.
 - **Baseline global ponderado: 77,43% (sin cambio).** La E2E real local acredita la integración funcional con el stack Supabase/Storage y cierra una brecha técnica importante; no acredita aún el bucket remoto de producción, configuración de servicio, despliegue ni entrega privada de usuario final. El adaptador Resend tampoco está autenticado contra el proveedor ni habilitado en el worker. Se conserva el porcentaje hasta que esas capacidades operativas se validen con autorización.
+
+
+## ADENDA HITO 373 — recálculo de matriz ponderada tras E2E SUCCESS (2027-01-02)
+
+El cierre inicial del Hito 373 dejó 77,43% como baseline provisional mientras terminaba el workflow E2E. Con el resultado definitivo **#53291645439 SUCCESS** y el workflow de aplicación **#53291645401 SUCCESS**, se reconoce el avance técnico probado en Multimedia/workers: la categoría pasa de **65,7 a 66,2 puntos (+0,5)** por primera validación HTTP binaria de extremo a extremo contra un Supabase Storage real en stack local desechable. No se incrementan Infraestructura ni las demás áreas porque no hubo despliegue, configuración remota ni integración de entrega activa.
+
+| Área | Peso | Puntuación | Aporte |
+|---|---:|---:|---:|
+| UI/UX | 15% | 89,6 | 13,440 |
+| Historias y memoriales | 20% | 85,0 | 17,000 |
+| Administración | 15% | 85,4 | 12,810 |
+| Auth y privacidad | 10% | 71,1 | 7,110 |
+| Comercio y pagos | 10% | 65,0 | 6,500 |
+| B2B | 10% | 70,0 | 7,000 |
+| Multimedia y workers | 10% | 66,2 | 6,620 |
+| Infraestructura e integraciones | 10% | 70,0 | 7,000 |
+| **Total** | **100%** |  | **77,480% = 77,48%** |
+
+**Nuevo baseline global ponderado: 77,48%** (desde 77,43%; +0,05 puntos globales). El incremento representa evidencia real de integración Storage y ciclo multimedia local; no equivale a despliegue productivo, bucket remoto validado ni entrega privada de email. Resend permanece en contrato sandbox con transporte simulado, sin llamada al proveedor, y los canales siguen bloqueados. Esta matriz conserva los pesos históricos; no se alteran retrospectivamente.
