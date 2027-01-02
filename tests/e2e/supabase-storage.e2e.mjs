@@ -56,7 +56,8 @@ test("private object lifecycle: upload, anonymous denial, signed read, expiry an
     assert.ok(signedResponse.ok, `signed URL creation failed: ${signedResponse.status} ${await signedResponse.text()}`);
     const signed = await signedResponse.json();
     assert.ok(signed.signedURL);
-    const signedUrl = new URL(signed.signedURL, `${url}/storage/v1/`);
+    const signedPath = signed.signedURL.startsWith("/") ? signed.signedURL : `/${signed.signedURL}`;
+    const signedUrl = new URL(`/storage/v1${signedPath}`, url);
 
     const response = await fetch(signedUrl);
     assert.equal(response.status, 200);
