@@ -11852,3 +11852,7 @@ Worker supervisor #53200381724 **SUCCESS** sobre `052d31ca`; app-checks #5320020
 - La primera ejecución de aplicación #53236414513 (commit `a9cf7d6`) confirmó SUCCESS en TypeScript y contratos de migración/adjuntos privados, pero falló en el contrato histórico de Support Center porque aún esperaba 71 rutas API. Se actualizó `tests/support-center.test.ts` a 72, alineado con ambas matrices y el inventario real; commit `0c75084`.
 - La prueba Docker #53236414479 SUCCESS sobre `a9cf7d6` valida los contratos de seguridad/inventario después de la corrección de matriz. La ejecución de aplicación posterior #53236461169 sobre `305f86e` estaba IN_PROGRESS en la última consulta; falta el resultado terminal de la ejecución que incorpora el ajuste del contador y la suite multimedia más reciente.
 - No se hicieron reintentos manuales. La funcionalidad no se considera validada ni desplegada hasta CI terminal verde y revisión de la migración en PostgreSQL efímero.
+
+
+- Addendum documental: `docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md` incorpora criterios accesibles para el selector y la presentación multimedia (imagen, audio, vídeo y PDF), sin autoplay ni exposición de URLs privadas; commit `42d5ba0`. Se mantienen los adjuntos privados separados del consentimiento de publicación/entrega.
+- CI #53236503396 sobre `0c7508457b11b8fe14e6db2ce7e381be4eebd179`: TypeScript, contratos de cápsulas pagadas, API privada, pruebas binarias/criptográficas y Support Center SUCCESS; suite de aplicación en curso, ESLint y build aún pendientes al registrar.
