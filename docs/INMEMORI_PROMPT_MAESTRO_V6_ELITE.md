@@ -5325,3 +5325,13 @@ Esta migración y su contrato estático son solo la primera capa. No considerar 
 - Revisión P0/P1 de API: checkout autenticado y reserva owner-scoped; destinatarios y adjuntos exigen compra pagada/no vencida y filtran por owner_id; adjuntos validan content-length, bytes, MIME detectado, tamaño de catálogo, SHA-256 y ruta UUID no reutilizable; URLs firmadas 60 s. No se encontró defecto P0/P1 adicional demostrado en esta revisión.
 - DELETE de adjunto elimina primero bytes y luego metadatos; si la segunda operación falla, devuelve 503 y conserva metadatos para reconciliación/reintento. No se cambió este flujo sin una prueba de Storage binario remoto.
 - No se añadió UI ni CTA. Porcentaje no aumenta por ampliar cobertura de pruebas; mantener 77,43%.
+
+
+## HITO 359 — presentación comercial de Cápsulas del Tiempo (2027-01-01)
+
+- La landing principal debe promocionar Cápsulas del Tiempo como beneficio de valor agregado incluido en el plan Legado, con acceso visible desde la navegación y una explicación breve del valor, privacidad y apertura programada.
+- La contratación vigente es mediante el checkout del plan Legado (/checkout/legado); no inventar un precio adicional ni presentarlo como add-on independiente mientras no exista un producto/catálogo y checkout de adicional reales.
+- Tras pago confirmado, el titular crea/edita hasta 10 cápsulas por homenaje desde la etapa «Cápsulas del tiempo» del editor. Cada cápsula admite título, mensaje de hasta 5.000 caracteres y fecha/hora de apertura.
+- La cápsula tradicional y el servicio de entrega privada de pago a destinatarios son productos/flows distintos. No mezclarlos. No prometer adjuntos ni canales de entrega externos en el beneficio actual.
+- La publicación requiere consentimiento explícito y homenaje publicado. El mensaje permanece privado para el titular antes de su apertura.
+- No declarar la promoción publicada en Render hasta tener despliegue autorizado y evidencia de la URL productiva.
