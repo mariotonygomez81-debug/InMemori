@@ -2558,3 +2558,8 @@ El editor no debe exigir texto escrito si el titular desea conservar únicamente
 ## Hito 374 — Estados de recuperación de adjuntos de cápsulas
 
 La integración del worker de limpieza es una operación interna y no añade controles administrativos de infraestructura a la interfaz de familias. La UI de cápsulas debe distinguir entre eliminación solicitada, limpieza pendiente de Storage y eliminación confirmada; no mostrar éxito definitivo cuando el backend informa `cleanup_pending`. Los errores recuperables deben conservar un mensaje claro y permitir que el titular vuelva a consultar el estado sin revelar paths internos, tokens, leases ni URLs firmadas persistentes. Mantener el diseño multimedia accesible y adaptable ya definido para imagen, audio, vídeo y PDF.
+
+
+### Cierre Hito 374 — evidencia de runtime
+
+El worker de limpieza queda incorporado en el runtime supervisado, con estado fail-closed y sin nuevas opciones de infraestructura en la interfaz de las familias. CI #53293385129 validó 283 pruebas; smoke #53293252093 confirmó build de imagen, HTTP liveness y apagado ordenado. No se debe mostrar la limpieza como servicio activo ni una eliminación como confirmada mientras el entorno Storage no esté habilitado y el backend no haya confirmado el resultado. No hay cambio de puntuación UI; el porcentaje global se mantiene en 77,48%.
