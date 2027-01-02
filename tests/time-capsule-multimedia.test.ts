@@ -12,6 +12,8 @@ test("time capsule multimedia migration provisions a private owner-scoped media 
   assert.match(migration, /'audio\/mpeg','audio\/mp4','audio\/wav','audio\/ogg'/);
   assert.match(migration, /'application\/pdf'/);
   assert.match(migration, /'time-capsule-media','time-capsule-media',false,104857600/);
+  assert.match(migration, /No browser-role Storage policy is created/);
+  assert.doesNotMatch(migration, /create policy time_capsule_media_no_client_access/);
 });
 
 test("capsule multimedia API checks ownership and locked state before upload or signed read", () => {
