@@ -53,3 +53,16 @@ test("delivery jobs stay blocked until an official adapter is explicitly enabled
   assert.match(migration,/new\.purchase_id=old\.purchase_id/);
   assert.match(migration,/new\.recipient_id=old\.recipient_id/);
 });
+
+test("attachment deletion persists a cleanup tombstone before metadata or Storage changes",()=>{
+  const deletion=attachments.split("export async function DELETE")[1]??"";
+  assert.ok(deletion.length>0);
+  const queue=deletion.indexOf('from("time_capsule_delivery_storage_cleanup")');
+  const metadataDelete=deletion.indexOf('from("time_capsule_delivery_attachments").delete()');
+  const storageRemove=deletion.indexOf('storage.from("time-capsule-private").remove([item.storage_path])');
+  assert.ok(queue>=0,"deletion creates a durable cleanup tombstone");
+  assert.ok(metadataDelete>queue,"metadata deletion follows durable cleanup registration");
+  assert.ok(storageRemove>metadataDelete,"Storage deletion follows metadata removal");
+  assert.match(deletion,/cleanup_pending:true/);
+  assert.match(deletion,/\.eq\("status","pending"\)/);
+});
