@@ -12163,3 +12163,34 @@ El cierre inicial del Hito 373 dejó 77,43% como baseline provisional mientras t
 **Límites operativos:** compuerta no habilitada; no se consultó ni modificó Supabase remoto, no se aplicaron migraciones ni se realizaron operaciones Storage remotas. Sin cambios ni despliegue de Render. Los pushes activaron workflows automáticos de GitHub; no se despacharon, reintentaron ni cancelaron workflows manualmente. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto y en solo lectura.
 
 **Baseline ponderado global provisional:** **77,48%**, sin incremento hasta confirmar CI final y una ejecución verificable del worker contra el entorno autorizado. La integración supervisada y fail-closed está implementada, pero el proceso de limpieza no está habilitado en producción.
+
+
+### CIERRE DEFINITIVO HITO 374 — smoke de contenedor y contratos SUCCESS (2027-01-02)
+
+Se verificó la finalización de los workflows pendientes que habían impedido cerrar el hito:
+
+- **Container startup smoke #53293252093 — SUCCESS**, intento 1, commit `315770fb7b69a165be4e783140900f5ef8c1f080`. Construcción de imagen de producción SUCCESS y paso **“Verify HTTP liveness and graceful shutdown” SUCCESS**. El contenedor arrancó y respondió en `/api/health/live`; el workflow completó la verificación de apagado ordenado.
+- Container startup smoke #53293239537 — **SUCCESS**, commit `a3ba0fbbf74c766398be626a412fed598e266fee`.
+- Container startup smoke #53293232379 — **SUCCESS**, commit `fd01def94a14a55c3c3e9d2bd7cd690c4f6886cf`.
+- Docker runtime contract #53293385129 — **SUCCESS**, commit `1cf5f8c886ca1d1483f71336481556f3d92bdcc2`. Logs confirman **283 pruebas ejecutadas, OK**, incluyendo las tres pruebas de la compuerta del worker y el contrato que exige inventariar todas las rutas API en las dos matrices.
+- Worker supervisor unit tests #53293239502 — **SUCCESS**.
+
+**Corrección de CI resuelta:** las primeras ejecuciones del contrato estático fallaron porque el inventario de rutas estaba duplicado en dos matrices con nombres casi iguales y solo se había actualizado una. Se actualizó también `docs/API_SECURITY_MATRIX_HITO036.md`; la ejecución posterior #53293385129 validó las dos matrices y finalizó SUCCESS. No se ocultó ni se reintentó manualmente ningún workflow; los resultados corresponden a ejecuciones automáticas de pushes a `main`.
+
+**Resultado funcional y límites:** worker de limpieza integrado y supervisado, compuerta fail-closed probada, reinicio independiente cubierto, imagen de producción construida y arranque HTTP/apagado ordenado verificados en CI. El ciclo de limpieza con Supabase/Storage real sigue **sin habilitar**: el test de compuerta abierta usa cliente y limpieza simulados; no acredita acceso a un proyecto remoto ni borrado real. No se configuraron flags de liberación, no se consultó ni modificó Supabase remoto, no se aplicaron migraciones ni se ejecutaron operaciones Storage remotas. No se modificó ni desplegó Render.
+
+**Matriz ponderada recalculada (sin cambio de puntuación):**
+
+| Área | Peso | Puntuación | Aporte |
+|---|---:|---:|---:|
+| UI/UX | 15% | 89,6 | 13,440 |
+| Historias y memoriales | 20% | 85,0 | 17,000 |
+| Administración | 15% | 85,4 | 12,810 |
+| Auth y privacidad | 10% | 71,1 | 7,110 |
+| Comercio y pagos | 10% | 65,0 | 6,500 |
+| B2B | 10% | 70,0 | 7,000 |
+| Multimedia y workers | 10% | 66,2 | 6,620 |
+| Infraestructura e integraciones | 10% | 70,0 | 7,000 |
+| **Total** | **100%** | | **77,480% = 77,48%** |
+
+El porcentaje se mantiene en **77,48%**: CI y smoke confirman empaquetado, arranque y contratos, pero no añaden una capacidad de usuario nueva ni prueban limpieza real en el entorno autorizado. No se otorgan puntos por el mero éxito del pipeline. **Hito 374: CERRADO**, con la activación/validación remota de Storage expresamente fuera de alcance y pendiente de autorización.
