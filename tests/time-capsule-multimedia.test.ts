@@ -51,3 +51,13 @@ test("capsule manager exposes multimedia upload and renders supported media type
   assert.match(media, /application\/pdf/);
   assert.match(media, /100 \* 1024 \* 1024/);
 });
+
+test("multimedia uploads enforce aggregate quotas and middleware body-size exception", () => {
+  const api = readFileSync("src/app/api/memorials/[id]/time-capsules/[capsuleId]/attachments/route.ts", "utf8");
+  const middleware = readFileSync("middleware.ts", "utf8");
+  assert.match(api, /MAX_ATTACHMENTS = 20/);
+  assert.match(api, /MAX_TOTAL_BYTES = 250 \* 1024 \* 1024/);
+  assert.match(api, /ownerContext\(id, capsuleId, true\)/);
+  assert.match(middleware, /isTimeCapsuleMediaUpload/);
+  assert.match(middleware, /100 \* 1024 \* 1024 : isMemorialAudioUpload/);
+});
