@@ -75,7 +75,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 export async function POST(request: Request, { params }: { params: Promise<{ id: string; capsuleId: string }> }) {
   const { id, capsuleId } = await params;
   if (!uuid.safeParse(id).success || !uuid.safeParse(capsuleId).success) return json({ error: "Identificador inválido." }, 400);
-  let uploadedPath: string | null = null;
   let admin: ReturnType<typeof createAdminClient> | null = null;
   try {
     const ctx = await ownerContext(id, capsuleId);
@@ -110,7 +109,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       // Keep the durable intent: a timeout may have stored the object despite the error.
       return json({ error: "No se pudo confirmar la carga; la limpieza quedó programada." }, 503);
     }
-    uploadedPath = path;
     const { data, error } = await ctx.admin.from("time_capsule_media").insert({
       id: attachmentId, capsule_id: capsuleId, memorial_id: id, owner_id: ctx.user.id,
       storage_path: path, mime_type: detected, byte_size: result.bytes.byteLength, sha256: digest
@@ -120,25 +118,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         .select("id,mime_type,byte_size,sha256,created_at").eq("id", attachmentId).eq("owner_id", ctx.user.id).maybeSingle();
       if (!lookupError && existing) {
         await ctx.admin.rpc("confirm_time_capsule_media_upload", { p_storage_path: path });
-        uploadedPath = null;
         return json({ attachment: existing }, 201);
       }
       // Leave the upload intent for the leased worker; do not depend on a best-effort delete.
-      uploadedPath = null;
       return json({ error: "No se pudo registrar el archivo; la limpieza quedó programada." }, 503);
     }
     const { error: confirmError } = await ctx.admin.rpc("confirm_time_capsule_media_upload", { p_storage_path: path });
-    uploadedPath = null;
     if (confirmError) {
       // Claim RPC reconciles stale upload intents against committed metadata.
       return json({ attachment: data, cleanup_pending: true }, 201);
     }
     return json({ attachment: data }, 201);
   } catch {
-    if (uploadedPath && admin) {
-      try { await admin.storage.from("time-capsule-media").remove([uploadedPath]); } catch { /* Keep the orphan private for later reconciliation. */ }
-    }
-    return json({ error: "No se pudo cargar el archivo multimedia." }, 503);
+    // Never perform best-effort compensation here: the durable upload-intent tombstone
+    // owns reconciliation and must not race a metadata commit after a lost response.
+    return json({ error: "No se pudo confirmar la carga; la limpieza quedó programada si alcanzó Storage." }, 503);
   }
 }
 
