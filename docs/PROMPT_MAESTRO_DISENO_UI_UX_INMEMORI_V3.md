@@ -2509,3 +2509,12 @@ La captura responsive debe esperar a que termine la transición CSS del botón d
 - La prueba Playwright verifica `aria-current="page"` para Cápsulas en 390, 625, 768, 1023 y 1440 px; para los cuatro anchos responsive también espera el fondo activo `rgb(32, 59, 50)` y confirma que Inicio no conserva `aria-current`. El workflow completó el build, prueba y publicación del artefacto. No se observan defectos en el alcance inspeccionado.
 - Hito 363 cerrado con evidencia CI + artefacto visual. Baseline ponderado global se mantiene en **77,43%**: esta etapa añade cobertura de regresión/accesibilidad y sincronización de evidencia, no una nueva capacidad funcional.
 - No se desplegó Render ni se modificó Render/Supabase remoto. El documento Mejoras Futuras permaneció intacto y en solo lectura.
+
+
+
+### Hito 364 — recuperación consistente al eliminar adjuntos privados (2027-01-02)
+- Hallazgo de revisión: el endpoint DELETE de adjuntos eliminaba primero el objeto privado de Storage y luego el registro SQL. Si el borrado SQL fallaba, el metadato quedaba apuntando a un objeto inexistente y no se creaba una tarea durable de recuperación.
+- Corrección en `src/app/api/time-capsules/[purchaseId]/attachments/route.ts`: registrar primero una tombstone en `time_capsule_delivery_storage_cleanup`, eliminar el metadato después y ejecutar el borrado inmediato de Storage al final. Si Storage no completa, responder con `cleanup_pending` y conservar la cola para el worker con lease; si la confirmación de cola falla, no iniciar la eliminación.
+- Regresión añadida en `tests/time-capsule-private-api.test.ts`: comprueba el orden tombstone → metadato → Storage y la respuesta de limpieza pendiente. La cola y el worker ya existentes proporcionan recuperación de fallos y finalización token-fenced.
+- Commits: `31a1a059ce58184d1aa3c04f320d7909f6c32077` (corrección) y `3292041aad062ef39b75166e5f8944ea7e787881` (regresión). Workflows #53229504037 (private time-capsule contracts) y #53229504052 (application checks) pendientes de cierre; no declarar el hito cerrado hasta SUCCESS y revisar logs si falla.
+- No se aplicaron migraciones ni escrituras remotas de Supabase, no se modificó ni desplegó Render. Mejoras Futuras permanece sin cambios. Baseline ponderado global provisional sin cambio: **77,43%**; esta corrección es robustez/consistencia y no se contabiliza como nueva capacidad funcional hasta evidencia final.
