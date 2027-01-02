@@ -5439,3 +5439,10 @@ La cobertura debe verificar ambos flags, cero I/O con la compuerta cerrada, un l
 El Hito 374 queda cerrado tras verificar los resultados terminales: container startup smoke #53293252093 SUCCESS (build de imagen y HTTP liveness/graceful shutdown), smoke #53293239537 SUCCESS, smoke #53293232379 SUCCESS, Docker runtime contract #53293385129 SUCCESS (283 pruebas, OK) y Worker supervisor unit tests #53293239502 SUCCESS. El fallo intermedio de contrato se debió a una entrada ausente en la segunda copia histórica del inventario API; ambas matrices quedaron sincronizadas y el workflow posterior pasó.
 
 El worker se considera implementado, supervisado y empaquetado; **no se considera activado en producción**. La prueba de compuerta abierta utiliza dependencias simuladas. No se habilitan flags, no se modifica Supabase remoto, no se aplican migraciones ni se realizan operaciones Storage remotas. No se cambia ni despliega Render. El baseline ponderado permanece **77,48%**: no se suma progreso por CI/build sin una capacidad funcional adicional validada. Ver el cierre y la matriz en `docs/HISTORIAL_MAESTRO_INMEMORI.md`.
+
+
+### HITO 375 — condición de ejecución y evidencia (2027-01-02)
+
+Antes de atribuir avance funcional, el agente debe disponer de un checkout ejecutable del commit vigente de `main` y de un entorno local desechable para las pruebas que dependan de PostgreSQL/Storage. La lectura del repositorio mediante API y el éxito de un workflow HTTP keepalive no sustituyen ejecución de pruebas, validación de endpoints ni evidencia E2E.
+
+En la revisión inicial del Hito 375 se verificó `main` en `6d32864392005875cbf6b4550bacec1e9434b205`, se consultaron los cuatro documentos maestros y el workflow #53294332427 (Render keepalive) terminó SUCCESS. No hubo checkout local ni stack Supabase local disponible en la sesión; por ello no se incorporó código funcional ni se declararon pruebas locales/E2E. No modificar Supabase remoto ni Render bajo la restricción vigente. Mantener el baseline ponderado en **77,48%** y el hito abierto hasta disponer de runner y evidencia real.
