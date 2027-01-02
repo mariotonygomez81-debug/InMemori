@@ -15,7 +15,6 @@ test("public media projection requires release, explicit consent, active publica
   assert.match(migration, /m\.is_public=true and m\.is_preview_draft=false and m\.published_at is not null/);
   assert.match(migration, /p\.revoked_at is null/);
   assert.match(migration, /pl\.slug='legado'/);
-  assert.match(migration, /md5\(tc\.id::text\) as capsule_key/);
 });
 
 test("browser roles cannot read private Storage paths from the public media projection", () => {
@@ -42,7 +41,6 @@ test("public memorial renders images, video, audio and PDFs without autoplay", (
   assert.match(component, /<audio controls preload="none"/);
   assert.match(component, /application\/pdf/);
   assert.doesNotMatch(component, /autoPlay/);
-  assert.match(component, /item\.capsule_key === capsule\.capsule_key/);
-  assert.match(page, /capsule_key: string/);
+  assert.match(component, /item\.title === capsule\.title && item\.unlock_date === capsule\.unlock_date/);
   assert.match(page, /PublicTimeCapsuleMedia slug=\{memorial\.slug\} capsules=\{memorial\.time_capsules\}/);
 });
