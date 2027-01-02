@@ -18,6 +18,7 @@ test("cleanup tombstones are durable, private, bounded and token-fenced", () => 
   assert.match(migration, /where id=p_cleanup_id and storage_path=p_storage_path and lease_token=p_lease_token/);
   assert.match(migration, /where id=p_cleanup_id and lease_token=p_lease_token/);
   assert.match(migration, /next_attempt_at=clock_timestamp\(\)\+make_interval/);
+  assert.match(migration, /clock_timestamp\(\)\+interval '30 minutes'/);
 });
 
 test("upload intent is persisted before Storage and reconciled if metadata commits", () => {
