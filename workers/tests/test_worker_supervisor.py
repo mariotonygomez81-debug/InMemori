@@ -84,7 +84,7 @@ class WorkerStateTests(unittest.TestCase):
         return supervisor.WorkerState(name, supervisor.WORKERS[name])
 
     def test_all_workers_restart_independently(self) -> None:
-        for name in ("render", "youtube", "account-deletion", "memorial-audio-cleanup"):
+        for name in ("render", "youtube", "account-deletion", "memorial-audio-cleanup", "time-capsule-media-cleanup"):
             with self.subTest(worker=name):
                 state = self.state(name)
                 state.start()
