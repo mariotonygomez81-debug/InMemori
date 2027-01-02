@@ -48,7 +48,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          supabase status -o env >> "$GITHUB_ENV"
+          supabase status -o env | sed -E 's/^([^=]+)="(.*)"$/\1=\2/' >> "$GITHUB_ENV"
 
       - name: Verify private Storage upload, anonymous denial, signed read, expiry and deletion
         run: node --test tests/e2e/supabase-storage.e2e.mjs
