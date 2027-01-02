@@ -17,7 +17,7 @@ export const fetchCache = "force-no-store";
 
 type PublicPhoto = { path: string; sort_order: number };
 type PublicFamilyLink = { slug: string; full_name: string; category: "person" | "pet" | "historical"; relationship: string };
-type PublicTimeCapsule = { capsule_key: string; title: string; message: string; unlock_date: string; released_at: string };
+type PublicTimeCapsule = { title: string; message: string; unlock_date: string; released_at: string };
 const familyLabels: Record<string,string> = { parent: "Progenitor/a", child: "Hijo/a", spouse: "Cónyuge", sibling: "Hermano/a", grandparent: "Abuelo/a", grandchild: "Nieto/a", other: "Familiar" };
 const PUBLIC_CONDOLENCE_PAGE_SIZE = 50;
 type PublicMemorial = {
@@ -36,7 +36,7 @@ async function loadMemorial(slug: string): Promise<PublicMemorial | null> {
   if (!data) return null;
 
   const { data: capsules, error: capsulesError } = await supabase.from("public_memorial_time_capsules")
-    .select("title,message,unlock_date,released_at,capsule_key").eq("slug", slug).order("unlock_date", { ascending: true });
+    .select("title,message,unlock_date,released_at").eq("slug", slug).order("unlock_date", { ascending: true });
   if (capsulesError || !Array.isArray(capsules)) throw new Error("PUBLIC_MEMORIAL_CAPSULES_READ_FAILED");
 
   const { data: condolenceSettings, error: settingsError } = await supabase.from("public_memorial_condolence_settings")
