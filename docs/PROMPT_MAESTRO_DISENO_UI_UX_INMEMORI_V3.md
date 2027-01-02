@@ -2470,3 +2470,10 @@ Diseñar una experiencia diferenciada de la publicación pública de cápsulas e
 - Explicar el recorrido posterior al pago confirmado: crear homenaje → editor → etapa «Cápsulas del tiempo» → título, mensaje y fecha/hora → guardar en privado. No insinuar que el retorno del proveedor de pago activa el plan.
 - No ilustrar con adjuntos, envío a destinatarios ni canales externos: no forman parte del gestor tradicional vigente. Mantenerlo separado del flujo privado de entrega de pago.
 - Validar responsive y accesibilidad en móvil/escritorio mediante CI y evidencia visual antes de incrementar el porcentaje UI/global o declarar disponible en producción.
+
+
+## HITO 360 — criterio de evidencia responsive de Cápsulas del Tiempo (2027-01-02)
+- La promoción en Inicio y la pantalla «Cápsulas del tiempo» deben tener evidencia visual real de Playwright, no solo capturas genéricas de navegación.
+- La prueba debe recorrer ambos estados a 390, 625, 768, 1023 y 1440 px; validar que el menú móvil y la navegación desktop abren la sección correcta, que el CTA Elegir Legado conduce a /checkout/legado y que no existe overflow horizontal.
+- Las capturas de Inicio y de la pantalla de cápsulas se guardan con nombres diferenciados dentro del artefacto public-visual.
+- Mantener baseline UI/global sin cambios hasta inspeccionar el artefacto nuevo y confirmar CI SUCCESS. No considerar un build verde como sustituto de evidencia visual específica.
