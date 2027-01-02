@@ -2549,3 +2549,7 @@ La experiencia de cápsulas debe permitir combinar texto, fotografías/imágenes
 - La eliminación debe requerir confirmación y comunicar estados de proceso, éxito y error/reintento mediante mensajes accesibles; no ocultar archivos cuando el servidor no confirma la operación.
 - Deshabilitar gestión de adjuntos cuando la cápsula ya no admita cambios. Mantener contraste AA, foco visible, navegación por teclado y diseño adaptable a móvil/escritorio.
 - No mostrar un control de envío/entrega como operativo si el canal real no está verificado.
+
+
+### Hito 368 — cápsulas con contenido exclusivamente multimedia
+El editor no debe exigir texto escrito si el titular desea conservar únicamente fotos, vídeo, audio o documentos. Mantener título y fecha programada como datos visibles obligatorios, explicar que el contenido principal está en los adjuntos y mostrar un estado vacío comprensible cuando no hay mensaje.
