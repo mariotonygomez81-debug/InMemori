@@ -10,7 +10,8 @@ type Capsule = {
   released_at: string;
 };
 type Attachment = {
-  capsule_key: string;
+  title: string;
+  unlock_date: string;
   mime_type: string;
   byte_size: number;
   created_at: string;
@@ -55,8 +56,8 @@ export default function PublicTimeCapsuleMedia({ slug, capsules }: { slug: strin
     {loading && <p className="mt-4 text-sm text-slate-500" role="status">Cargando recuerdos multimedia publicados…</p>}
     {error && <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>}
     <ul className="mt-5 space-y-4">{capsules.map(capsule => {
-      const media = attachments.filter(item => item.capsule_key === capsule.capsule_key);
-      return <li key={capsule.capsule_key} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:p-5">
+      const media = attachments.filter(item => item.title === capsule.title && item.unlock_date === capsule.unlock_date);
+      return <li key={`${capsule.title}:${capsule.unlock_date}`} className="rounded-xl border border-slate-200 bg-[#FAF9F6] p-4 sm:p-5">
         <h3 className="font-display text-lg font-semibold">{capsule.title}</h3>
         {capsule.message && <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{capsule.message}</p>}
         {!capsule.message && media.length > 0 && <p className="mt-3 text-sm leading-7 text-slate-600">Este recuerdo se conserva en formato multimedia.</p>}
