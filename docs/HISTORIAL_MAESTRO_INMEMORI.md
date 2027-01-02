@@ -11955,3 +11955,30 @@ Sin cambios ni escrituras en Supabase remoto; sin modificaciones ni despliegue e
 **Baseline global ponderado:** permanece en **77,43%**. No se suma porcentaje por una proyección todavía no aplicada en remoto ni por entrega privada sin adaptador operativo. Se recalculará cuando exista evidencia E2E de Storage y entrega autorizada.
 
 Sin escrituras ni migraciones en Supabase remoto; sin cambios ni despliegue en Render. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece sin modificar.
+
+## HITO 370 — auditoría de integración E2E Storage y entrega privada (2027-01-02)
+
+**Documentos maestros consultados desde `main`:**
+- `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`
+- `docs/HISTORIAL_MAESTRO_INMEMORI.md`
+- `docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` (solo lectura; sin cambios)
+- `docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`
+
+**Baseline ponderado de entrada y cierre provisional:** **77,43%**. No se incrementa: esta auditoría no acredita todavía una nueva capacidad E2E operativa.
+
+**Auditoría del flujo de cápsulas multimedia en `main`:**
+- La ruta de adjuntos privados de cápsulas tradicionales valida sesión, titularidad, estado bloqueado, tamaño, MIME detectado, hash SHA-256 y cuotas; usa el bucket privado `time-capsule-media`, `upsert:false` y URLs firmadas de 60 segundos.
+- Se detecta una brecha P0/P1 de recuperación en la ruta tradicional: tras subir el objeto, si la inserción de metadata falla y también falla el `remove()` compensatorio, el objeto queda privado pero huérfano sin tombstone durable. El DELETE individual elimina Storage antes de metadata; si el borrado de metadata falla, queda un registro apuntando a un objeto ya retirado. La eliminación de cápsula completa también depende de borrado directo de Storage antes de RPC, sin cola durable específica de reconciliación. Los tests actuales verifican el orden y algunos errores, pero no demuestran recuperación durable de todos estos casos.
+- La vista pública de medios sigue aplicando consentimiento explícito, cápsula liberada, fecha vencida, memorial publicado y no revocado, y orden Legado pagada/aprobada. La API consulta la vista server-only, firma URLs breves y no devuelve `storage_path`. La revocación se valida en PostgreSQL desechable del Hito 369, no contra el servicio remoto.
+- La entrega privada pagada mantiene cifrado de destinos, consentimiento, adjuntos privados, jobs idempotentes y leases. La reclamación SQL exige `channel_ready=true`; los destinatarios se crean con `channel_ready=false` y el trigger rechaza elevarlo sin un proceso autorizado. No se encontró un adaptador oficial de canal implementado, con credenciales verificadas y prueba de envío/confirmación. Por ello no se habilita ningún canal ni se declara entrega a destinatarios operativa.
+
+**Decisión de seguridad y límites de ejecución:**
+- No se modificó Supabase remoto, no se aplicaron migraciones ni se ejecutaron operaciones contra Storage remoto.
+- No se modificó ni desplegó Render.
+- No se habilitó `channel_ready`, no se enviaron mensajes y no se inventó un proveedor/adaptador.
+- No se ejecutó un E2E real contra Supabase Storage. El PostgreSQL efímero del Hito 369 valida esquema, scheduler/proyección/revocación SQL, pero no la persistencia binaria del bucket.
+- El Hito 370 permanece **abierto**: requiere una cola durable y worker token-fenced para los objetos multimedia de cápsulas tradicionales, pruebas handler-level de upload/delete/rollback/recovery, y un entorno Storage de integración autorizado. La entrega privada requiere además seleccionar y configurar un adaptador oficial soportado, validar sus credenciales/consentimiento/idempotencia/estados y probarlo en sandbox antes de habilitarlo. No se debe simular esta evidencia.
+
+**CI disponible:** los workflows del Hito 369 #53285036154 (PostgreSQL multimedia), #53285078196 (contratos de cápsulas privadas) y #53285227380 (aplicación, TypeScript, ESLint y build) constan como SUCCESS en el cierre anterior. La ejecución #53285441551 es únicamente Render keepalive y no valida este hito. No se despacharon ni reintentaron workflows manualmente durante esta auditoría.
+
+**Próximo tramo P0:** implementar recuperación durable de Storage para adjuntos de cápsulas tradicionales y pruebas reproducibles con Storage simulado/aislado; mantener bloqueada la entrega privada hasta que exista adaptador oficial verificado. Recalcular porcentaje solo después de evidencias funcionales nuevas y reproducibles.
