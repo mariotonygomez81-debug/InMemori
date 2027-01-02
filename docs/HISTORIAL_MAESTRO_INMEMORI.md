@@ -12060,3 +12060,63 @@ No se realizaron escrituras ni migraciones en Supabase remoto; no se hicieron ca
 - Sin cambios ni escrituras en Supabase remoto; sin cambios ni despliegue en Render. No se enviaron mensajes. `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto.
 
 **Baseline global ponderado:** **77,43%** (sin cambio; evidencia de código/CI y documentación, sin nueva capacidad operativa real).
+
+
+## HITO 373 — E2E binario real en Supabase Storage local y adaptador Resend sandbox (2027-01-02)
+
+**Documentos maestros consultados desde `main`:**
+- `docs/INMEMORI_PROMPT_MAESTRO_V6_ELITE.md`
+- `docs/HISTORIAL_MAESTRO_INMEMORI.md`
+- `docs/PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` (solo lectura; no modificado)
+- `docs/PROMPT_MAESTRO_DISENO_UI_UX_INMEMORI_V3.md`
+
+**Implementación en `main`:**
+- `supabase/config.toml`: configuración local aislada con `project_id = inmemori-local-e2e`, Postgres 15 y Storage habilitado. No contiene project-ref ni credenciales alojadas.
+- `.github/workflows/time-capsule-storage-e2e.yml`: workflow con Supabase CLI oficial v2 estable, guardias para rechazar URLs/credenciales alojadas, arranque de stack desechable, aplicación de la cadena completa de migraciones con `supabase db reset --local`, ejecución de E2E HTTP y apagado del stack. Los runs E2E se serializan para no levantar varios stacks a la vez.
+- `tests/e2e/time-capsule-storage.e2e.mjs`: crea usuario, compra Legado, memorial y cápsulas de fixture locales; interactúa con el Storage API real y verifica objetos binarios, metadatos y RPCs de limpieza/publicación.
+- `src/lib/time-capsule-resend.ts`: adaptador inicial contra la REST API oficial de Resend, explícitamente limitado a modo sandbox y destinatarios de prueba `resend.dev`; usa Idempotency-Key, valida contenido y adjuntos y limita el tamaño total codificado a 40 MB. El payload de adjuntos utiliza los campos documentados `filename` y `content`.
+- `tests/time-capsule-resend-sandbox.test.ts`: transporte simulado (fetch inyectado); verifica idempotencia, adjuntos, destinatarios sintéticos permitidos, bloqueo de destinatarios reales y errores de proveedor. No hace llamadas externas.
+- `package.json`: incluye el contrato Resend en `test:preview` y el script `test:resend-sandbox`.
+
+**Evidencia E2E de Supabase Storage — workflow #53291645439: SUCCESS**
+- Run: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/53291645439
+- Commit verificado: `d0280219af66018ac1aadacb2d0b2c0270e57096`.
+- Runner Ubuntu creó el stack local con Postgres `15.19.0.007` y Storage API `v1.84.19`; aplicó toda la cadena de migraciones y terminó con `Finished supabase db reset on branch main.`
+- Resultado terminal de la prueba: `time_capsule_storage_http_e2e_ok`.
+- Comprobaciones ejecutadas contra el servicio HTTP real de Storage:
+  1. carga de bytes PNG y lectura firmada con igualdad byte-a-byte;
+  2. denegación de descarga anónima y ausencia de enumeración de objetos privados (el endpoint de listado puede devolver lista vacía en vez de error);
+  3. expiración efectiva de URL firmada corta;
+  4. eliminación individual, confirmación de ausencia y ACK token-fenced;
+  5. eliminación completa de cápsula con dos objetos y dos tombstones independientes;
+  6. fallo de persistencia de metadata después de upload binario, caída simulada de worker, vencimiento/reclamación de lease, rechazo de token antiguo, reintento y limpieza del objeto real;
+  7. rechazo de MIME no permitido;
+  8. liberación pública solo con consentimiento y fecha vencida;
+  9. revocación de publicación que retira cápsula y medio de las proyecciones;
+  10. invalidación de una URL firmada al borrar el objeto.
+- Precisión de seguridad comprobada: revocar la publicación retira inmediatamente el objeto de la lista blanca/proyección que autoriza nuevas URLs firmadas, pero no revoca individualmente URLs firmadas que ya fueron emitidas. Estas siguen siendo credenciales temporales hasta su expiración (la API actual emite URLs de 60 segundos); borrar el objeto las invalida antes. No se debe presentar la revocación de publicación como invalidación instantánea de todas las URLs preexistentes.
+
+**CI de aplicación — workflow #53291645401: SUCCESS**
+- Run: https://github.com/mariotonygomez81-debug/InMemori/actions/runs/53291645401
+- Mismo commit `d0280219af66018ac1aadacb2d0b2c0270e57096`.
+- TypeScript estricto, contratos de cápsulas/pagos/seguridad, cifrado y binarios, Support Center, suite de aplicación, ESLint y build Next.js de producción: SUCCESS.
+- Suite `test:preview`: **571 passed, 0 failed**; los tres tests del adaptador Resend están incluidos.
+- Build Next.js completó generación de páginas estáticas **13/13**.
+
+**Resend — límites del sandbox y decisión:**
+- El adaptador está implementado y sus contratos pasan con transporte simulado. No se configuró API key, no se realizó llamada HTTP a Resend y no se envió ningún correo, ni siquiera a los destinatarios sintéticos. La documentación oficial de Resend aclara que sus test emails `resend.dev` simulan eventos sin entregar a destinatarios reales, pero consumen cuota de envío; por eso no se consumió cuota ni se afirmó una prueba de proveedor en vivo.
+- REST oficial verificada: `https://resend.com/docs/api-reference/emails/send-email`; guía oficial de test recipients: `https://resend.com/docs/dashboard/emails/send-test-emails`.
+- Pendiente para verificación real del proveedor: API key de mínimo privilegio, aprobación para usar la cuota de prueba, ejecución dirigida únicamente a direcciones sintéticas Resend y verificación de respuesta/webhooks firmados. Mantener el adaptador fuera del worker de entrega y `channel_ready=false` hasta esa etapa; no enviar a usuarios reales.
+
+**Incidencias de prueba y correcciones antes del cierre:**
+- Primeras ejecuciones E2E detectaron la restricción de esquema `unlock_date > created_at`; el fixture se ajustó moviendo ambas fechas y manteniendo la cronología válida.
+- Una ejecución posterior mostró que Storage puede responder con listado vacío (sin error) cuando RLS oculta objetos; la aserción ahora valida que no se enumere ningún objeto, tanto si hay error como si la lista es vacía.
+- Los tests estrictos del adaptador detectaron tipos incompatibles y se ajustaron. El límite de adjuntos se alineó con el tamaño total tras Base64 y con los campos documentados por Resend.
+- Los workflows de esas revisiones previas quedaron como fallos/cancelaciones de iteraciones intermedias; los dos workflows finales anteriores son los resultados terminales SUCCESS del commit final. No se ejecutaron reintentos manuales.
+
+**Restricciones y porcentaje:**
+- Ninguna migración, escritura ni configuración en Supabase remoto; ningún despliegue ni cambio de configuración en Render.
+- No se habilitaron canales privados, no se activó `channel_ready`, no se enviaron mensajes ni correos.
+- El workflow existente de Render keepalive se dispara automáticamente por pushes a `main` y realiza solicitudes HTTP de salud; eso no modificó configuración ni desplegó el servicio. Se deja constancia de ese efecto automático separado del trabajo de este hito.
+- `PROMPT_MAESTRO_MEJORAS_FUTURAS_INMEMORI.md` permanece intacto.
+- **Baseline global ponderado: 77,43% (sin cambio).** La E2E real local acredita la integración funcional con el stack Supabase/Storage y cierra una brecha técnica importante; no acredita aún el bucket remoto de producción, configuración de servicio, despliegue ni entrega privada de usuario final. El adaptador Resend tampoco está autenticado contra el proveedor ni habilitado en el worker. Se conserva el porcentaje hasta que esas capacidades operativas se validen con autorización.
