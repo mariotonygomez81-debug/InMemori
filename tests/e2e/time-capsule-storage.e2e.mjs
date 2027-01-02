@@ -109,7 +109,10 @@ async function main() {
   const publicPath = pathFor(publicCapsule);
   await upload(publicPath);
   ok(await addMetadata(publicCapsule, publicPath), "insert public capsule media metadata");
-  ok(await admin.from("time_capsules").update({ unlock_date: new Date(Date.now() - 60_000).toISOString() }).eq("id", publicCapsule), "make capsule due");
+  ok(await admin.from("time_capsules").update({
+    created_at: new Date(Date.now() - 120_000).toISOString(),
+    unlock_date: new Date(Date.now() - 60_000).toISOString()
+  }).eq("id", publicCapsule), "make capsule due while preserving unlock-after-created constraint");
   const released = ok(await admin.rpc("release_due_time_capsules", { p_limit: 100 }), "release due capsules");
   assert.ok(released.released_count >= 1, "consented due capsule should release");
 
