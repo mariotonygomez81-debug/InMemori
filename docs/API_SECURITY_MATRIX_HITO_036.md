@@ -69,6 +69,7 @@ La copia de compatibilidad `docs/API_SECURITY_MATRIX_HITO036.md` se mantiene ali
 | /api/public/memorials/[slug]/condolence-reports | POST | Público; slug publicado, consentimiento vigente y condolencia aprobada; motivos acotados, clave idempotente y límites por mensaje/memorial | Same-origin en navegador | JSON 4 KiB | No-store global |
 | /api/public/memorials/[slug]/condolences | GET/POST | GET: solo proyección pública de mensajes aprobados, paginación estable acotada; POST: público, rate limit y moderación, no publica directamente | GET read-only; POST same-origin en navegador | GET offset acotado; POST JSON 16 KiB | No-store global |
 | /api/public/memorials/[slug]/status | GET | Público; consulta de estado publicado únicamente; GET sin efectos secundarios | No aplica | Sin cuerpo | No-store global |
+| /api/public/memorials/[slug]/time-capsule-media | GET | Público; solo devuelve medios incluidos en la proyección server-side tras consentimiento de publicación/liberación; paths nunca se aceptan desde el cliente | No aplica; URL firmada emitida por servidor durante 60 segundos | Sin cuerpo | No-store global |
 | /api/referrals/capture | POST | Público, rate limit; código/plan validados y cookie de atribución firmada | Same-origin en navegador | JSON 2 KiB | No-store global |
 | /api/webhooks/mercadopago | POST | Server-to-server; firma Mercado Pago y request ID verificados; estado/importe reconciliados con proveedor y orden | Exento solo por cabeceras de firma; endpoint valida firma criptográfica | JSON 64 KiB | No-store global |
 
