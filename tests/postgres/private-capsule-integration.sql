@@ -277,3 +277,61 @@ begin
 end $hito357$;
 
 select 'private_capsule_postgres_integration_ok' as result;
+
+-- Hito 369: due-job scheduler is gated by verified channel readiness and leases once.
+do $hito369_scheduler$
+declare
+  purchase_id uuid;
+  recipient_id uuid;
+  job_id uuid;
+  claimed_count integer;
+  lease uuid;
+begin
+  insert into auth.users(id) values ('10000000-0000-4000-8000-000000000004');
+  insert into public.memorials(id,user_id) values
+    ('20000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000004');
+  insert into public.time_capsules(id,owner_id,memorial_id) values
+    ('30000000-0000-4000-8000-000000000004','10000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000004');
+
+  purchase_id:=(public.reserve_time_capsule_delivery_purchase(
+    '30000000-0000-4000-8000-000000000004',
+    '10000000-0000-4000-8000-000000000004',
+    '40000000-0000-4000-8000-000000000004')->>'id')::uuid;
+  perform public.apply_verified_time_capsule_delivery_payment(
+    purchase_id,'987654329','approved',1000,'ARS',repeat('9',64));
+
+  insert into public.time_capsule_delivery_recipients(
+    purchase_id,owner_id,channel,destination_ciphertext,destination_fingerprint,consent_confirmed_at
+  ) values(
+    purchase_id,'10000000-0000-4000-8000-000000000004',
+    'email',decode('010203','hex'),repeat('8',64),now()
+  ) returning id into recipient_id;
+
+  -- Seed a due row as if it predated the channel-readiness guard. The scheduler must not claim it.
+  alter table public.time_capsule_delivery_jobs disable trigger time_capsule_delivery_job_guard;
+  insert into public.time_capsule_delivery_jobs(
+    purchase_id,recipient_id,channel,scheduled_at,timezone,idempotency_key
+  ) values(purchase_id,recipient_id,'email',now()-interval '1 minute','UTC','hito369-unverified')
+  returning id into job_id;
+  alter table public.time_capsule_delivery_jobs enable trigger time_capsule_delivery_job_guard;
+
+  select count(*) into claimed_count from public.claim_due_time_capsule_delivery_jobs(10);
+  if claimed_count<>0 then raise exception 'UNVERIFIED_CHANNEL_JOB_WAS_CLAIMED'; end if;
+
+  -- Simulate the authorized adapter readiness flag only inside this disposable database.
+  alter table public.time_capsule_delivery_recipients disable trigger time_capsule_private_recipient_guard;
+  update public.time_capsule_delivery_recipients set channel_ready=true where id=recipient_id;
+  alter table public.time_capsule_delivery_recipients enable trigger time_capsule_private_recipient_guard;
+
+  select count(*),max(lease_token) into claimed_count,lease
+    from public.claim_due_time_capsule_delivery_jobs(10);
+  if claimed_count<>1 or lease is null then raise exception 'VERIFIED_DUE_JOB_NOT_LEASED'; end if;
+  if (select status from public.time_capsule_delivery_jobs where id=job_id)<>'processing'
+     or (select attempts from public.time_capsule_delivery_jobs where id=job_id)<>1 then
+    raise exception 'DELIVERY_JOB_LEASE_STATE_INVALID';
+  end if;
+  if (select count(*) from public.claim_due_time_capsule_delivery_jobs(10))<>0 then
+    raise exception 'ACTIVE_DELIVERY_LEASE_WAS_CLAIMED_TWICE';
+  end if;
+end
+$hito369_scheduler$;
